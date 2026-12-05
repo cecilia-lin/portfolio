@@ -13,8 +13,6 @@ Rendering pauses when the scene is offscreen, the tab is hidden, or the visitor 
 - Adjust cycle timing, gaze sensitivity, colors, and the pixel-ratio cap in `mascot/config.mjs`.
 - Keep physical key locations and keystroke timing in `mascot/keyboard.mjs` and `mascot/typing.mjs`. The character and workspace both use these positions.
 - Run `node --test tests/mascot.test.mjs` to check animation, lifecycle, and budgets. The scene must stay below 180 mesh objects and 85,000 rendered triangles, including instanced geometry and key legends. The combined gzip size of the fallback, mascot modules, and vendored runtime must stay below 3 MB.
-- Use the [cat preview](../dev/cats/) to inspect each sculpt from three angles or play its resting animation. Run `node --test tests/cats.test.mjs` to check paw contact, proportions, movement, and texture cleanup.
-- The [before-and-after renders](mascot-review/cat-comparison.webp) and [angle study](mascot-review/cat-angles.webp) use fixed cameras and lighting. The individual pet photographs guided the shapes and markings.
 
 ## Final fallback prompt
 
