@@ -3,6 +3,7 @@ export function mountMascot(host, loadScene, environment = window) {
   const doc = environment.document;
   const canvas = host.querySelector('canvas');
   const button = host.querySelector('.mascot-toggle');
+  const petButtons = host.querySelectorAll?.('[data-pet-cat]') ?? [];
   if (!canvas || !button) return () => {};
   const motion = environment.matchMedia('(prefers-reduced-motion: reduce)');
   const finePointer = environment.matchMedia('(hover: hover) and (pointer: fine)');
@@ -18,6 +19,7 @@ export function mountMascot(host, loadScene, environment = window) {
     const label = `${paused ? 'Resume' : 'Pause'} mascot animation`;
     button.dataset.state = paused ? 'paused' : 'playing';
     button.setAttribute('aria-label', label); button.title = label;
+    petButtons.forEach(item => { item.disabled = paused; });
   };
   function stop() {
     generation++;
@@ -50,6 +52,12 @@ export function mountMascot(host, loadScene, environment = window) {
   const onMotion = () => { if (motion.matches) stop(); else { failed = false; start(); } };
   const onVisibility = () => { if (doc.hidden) engine?.pointer(null); else start(); sync(); };
   const onToggle = () => { paused = !paused; updateButton(); sync(); };
+  const onPet = event => {
+    if (!paused && !motion.matches) engine?.pet?.(Number(event.currentTarget.dataset.petCat));
+  };
+  const onCanvasClick = event => {
+    if (!paused && !motion.matches) engine?.petAt?.(event.clientX, event.clientY);
+  };
   const onPointer = event => {
     if (visible && !paused && !doc.hidden && finePointer.matches && !motion.matches && event.pointerType !== 'touch') {
       engine?.pointer(event.clientX, event.clientY);
@@ -68,6 +76,8 @@ export function mountMascot(host, loadScene, environment = window) {
   const resize = environment.ResizeObserver ? new environment.ResizeObserver(onResize) : null;
   observer?.observe(host); resize?.observe(host);
   button.addEventListener('click', onToggle);
+  petButtons.forEach(item => item.addEventListener('click', onPet));
+  canvas.addEventListener('click', onCanvasClick);
   motion.addEventListener('change', onMotion);
   finePointer.addEventListener('change', neutral);
   doc.addEventListener('visibilitychange', onVisibility);
@@ -82,6 +92,8 @@ export function mountMascot(host, loadScene, environment = window) {
   function dispose() {
     disposed = true; stop(); observer?.disconnect(); resize?.disconnect();
     button.removeEventListener('click', onToggle); motion.removeEventListener('change', onMotion);
+    petButtons.forEach(item => item.removeEventListener('click', onPet));
+    canvas.removeEventListener('click', onCanvasClick);
     finePointer.removeEventListener('change', neutral); doc.removeEventListener('visibilitychange', onVisibility);
     environment.removeEventListener('pointermove', onPointer); environment.removeEventListener('pointerout', onPointerOut);
     environment.removeEventListener('blur', neutral); environment.removeEventListener('resize', onResize);

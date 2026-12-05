@@ -8,6 +8,19 @@ import { poseAt, blinkAt, createCursorAttention, eyeTarget, damp } from '../masc
 import { createScene } from '../mascot/scene.mjs';
 import { mountMascot } from '../mascot/controller.mjs';
 
+test('petting one cat briefly twitches its ear and then returns it to rest', () => {
+  const model = createScene({ textures: false });
+  try {
+    model.pet(1, 1);
+    model.update(1.12);
+    assert.notEqual(model.cats[1].ears[1].rotation.x, 0);
+    assert.equal(model.cats[0].ears[1].rotation.x, 0);
+    model.update(1.81);
+    assert.equal(model.cats[1].ears[1].rotation.x, 0);
+    assert.doesNotThrow(() => model.pet(99, 2));
+  } finally { model.dispose(); }
+});
+
 test('coding/thinking cycle holds for three seconds and blends continuously', () => {
   assert.equal(poseAt(2).state, 'CODING');
   assert.equal(poseAt(6.5).state, 'TRANSITION_TO_THINKING');

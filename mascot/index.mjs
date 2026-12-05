@@ -18,6 +18,8 @@ if (host) mountMascot(host, async () => {
       renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.05;
     } catch (error) { model.dispose(); renderer?.dispose(); throw error; }
     const attention = createCursorAttention();
+    const raycaster = new THREE.Raycaster();
+    const pointer = new THREE.Vector2();
     let elapsed = 0, previous = null, offset = 0, active = false;
     const render = () => renderer.render(model.scene, model.camera);
     const frame = now => {
@@ -44,6 +46,20 @@ if (host) mountMascot(host, async () => {
       pointer(x, y) {
         if (x === null) attention.reset();
         else attention.move(x, y, performance.now());
+      },
+      pet(index) { model.pet(index, elapsed); },
+      petAt(x, y) {
+        const rect = canvas.getBoundingClientRect();
+        if (!rect.width || !rect.height) return;
+        pointer.set((x - rect.left) / rect.width * 2 - 1, 1 - (y - rect.top) / rect.height * 2);
+        raycaster.setFromCamera(pointer, model.camera);
+        const hit = raycaster.intersectObjects(model.scene.children, true)[0]?.object;
+        let object = hit;
+        while (object) {
+          const index = model.cats.findIndex(({ cat }) => cat === object);
+          if (index !== -1) { model.pet(index, elapsed); return; }
+          object = object.parent;
+        }
       },
       setActive(value) {
         if (active === value) return;

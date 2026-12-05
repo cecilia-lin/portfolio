@@ -14,6 +14,7 @@ export function createScene(options) {
   const workspace = createWorkspace(root, kit);
   const character = createCharacter(root, kit);
   const cats = createCats(root, kit);
+  const pettedAt = cats.map(() => -Infinity);
   const disposeLights = lightStudio(scene);
   const disposeShadows = addContactShadows(root);
   const camera = new THREE.OrthographicCamera(-4, 4, 3, -3, 0.1, 40);
@@ -32,6 +33,14 @@ export function createScene(options) {
     const { left, right } = character.update(time, pose, offset);
     workspace.updateKeys(left, right);
     updateCats(cats, time);
+    cats.forEach(({ ears }, index) => {
+      const age = time - pettedAt[index];
+      if (age >= 0 && age < 0.8) {
+        ears[1].rotation.x = Math.sin(age * Math.PI / 0.8) * Math.sin(age * 24) * 0.22;
+      } else {
+        ears[1].rotation.x = 0;
+      }
+    });
     workspace.steam.forEach((wisp, i) => {
       const phase = (time * 0.24 + i / 3) % 1;
       wisp.position.y = phase * 0.15; wisp.position.x = Math.sin(time * 0.7 + i) * 0.014;
@@ -48,6 +57,9 @@ export function createScene(options) {
   update(0);
   return {
     scene, camera, character, workspace, cats, update, resize,
+    pet(index, time) {
+      if (Number.isInteger(index) && index >= 0 && index < cats.length) pettedAt[index] = time;
+    },
     projectEyes() { return eyeCenter.set(0, 0.645, 0.535).applyMatrix4(character.head.matrixWorld).project(camera); },
     dispose() { disposeShadows(); disposeLights(); kit.dispose(); },
   };

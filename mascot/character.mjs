@@ -209,6 +209,8 @@ function buildArm(kit, parent, side, cloth, c) {
   const contact = group(index, 'IndexContact' + label, 0,-0.042,0.039);
   const thumb = kit.ball(hand, [0.055,0.055,0.070],c.yellow,[-sign*0.115,0.013,0.035]);
   thumb.rotation.y = -sign * 0.43;
+  const fist = kit.ball(hand, [0.135,0.12,0.125], c.yellow, [0,0.012,0.015]);
+  fist.scale.setScalar(0.001);
   const point = new THREE.Vector3();
   const direction = new THREE.Vector3();
   const inverse = new THREE.Quaternion();
@@ -237,6 +239,10 @@ function buildArm(kit, parent, side, cloth, c) {
   }
   function update(stroke, thinking) {
     const w = side === 'right' ? thinking : 0;
+    palm.scale.set(0.153 * (1 - w), 0.098 * (1 - w), 0.155 * (1 - w));
+    index.scale.setScalar(Math.max(0.001, 1 - w));
+    thumb.scale.set(0.055 * (1 - w), 0.055 * (1 - w), 0.070 * (1 - w));
+    fist.scale.set(0.135 * w, 0.12 * w, 0.125 * w);
     // Matching the keyboard's coordinate frame keeps fingertip and cap together at full travel.
     keySurface(stroke.previousKey,0,prior);
     keySurface(stroke.key,stroke.depression,anchor);

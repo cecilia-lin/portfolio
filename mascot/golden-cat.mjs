@@ -56,7 +56,7 @@ function earGeometry(kit, name) {
 
 function cheekWidth(y, plush) {
   const cheek = Math.exp(-((y + 0.19) ** 2) / 0.24);
-  return 1 + (plush ? 0.167 : 0.115) * cheek - (plush ? 0.14 : 0) * smooth(0.42, 0.95, -y);
+  return 1 + (plush ? 0.10 : 0.115) * cheek - (plush ? 0.055 : 0) * smooth(0.25, 1, -y);
 }
 function muzzleDepth(x, y, plush) {
   const pad = Math.exp(-((Math.abs(x) - 0.23) ** 2 / 0.050 + (y + 0.235) ** 2 / 0.073));

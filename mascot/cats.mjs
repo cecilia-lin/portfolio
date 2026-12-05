@@ -63,6 +63,8 @@ function coatMaterial(kit, palette, face) {
   map.needsUpdate = true;
   const material = kit.material('#ffffff', { name: `coat-${base[0]}-${face ? 'face' : 'body'}`, roughness: 0.96 });
   material.map = map;
+  material.bumpMap = map;
+  material.bumpScale = 0.012;
   material.addEventListener('dispose', () => map.dispose());
   return material;
 }
@@ -97,7 +99,7 @@ function earGeometry(kit, name, coat) {
   });
 }
 
-const cheekWidth = y => 1 + 0.09 * Math.exp(-((y + 0.15) ** 2) / 0.1);
+const cheekWidth = y => 1 + 0.055 * Math.exp(-((y + 0.15) ** 2) / 0.25);
 const muzzleDepth = (x, y) => 1 + 0.18 * Math.exp(-((Math.abs(x) - 0.23) ** 2 / 0.06 + (y + 0.23) ** 2 / 0.14));
 
 /** Sample the same skull surface as the mesh, so the lid follows the brow. */
