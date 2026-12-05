@@ -25,4 +25,4 @@ node --test tests/*.test.mjs
 
 Push to `main` to publish. Pull requests run the same checks without deploying.
 
-[Content sources](docs/content-sources.md) · [GSAP notice](vendor/gsap/NOTICE.md)
+[Content sources](docs/content-sources.md) · [Mascot](docs/mascot.md) · [GSAP notice](vendor/gsap/NOTICE.md)
