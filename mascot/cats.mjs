@@ -1,78 +1,22 @@
 import * as THREE from '../vendor/three/three.module.min.js';
 import { config } from './config.mjs';
-
-const coats = {
-  gray: { base: [153, 151, 153], stripe: [104, 102, 107], cream: [248, 239, 227], marking: 0.15 },
-  tabby: { base: [155, 118, 82], stripe: [61, 49, 43], cream: [248, 230, 200], marking: 0.92 },
-  golden: { base: [217, 142, 68], stripe: [173, 100, 58], cream: [251, 223, 185], marking: 0.60 },
-};
+import { createCatFur } from './cat-fur.mjs';
+import { addGoldenCheekFur } from './cat-furnishings.mjs';
+import { curledBody, loafBody, foreleg } from './cat-shapes.mjs';
 
 function smooth(low, high, value) {
   const t = THREE.MathUtils.clamp((value - low) / (high - low), 0, 1);
   return t * t * (3 - 2 * t);
 }
 
-/** Paint the coat in sphere coordinates. The tabby's stripes follow its volume
- * around the back and taper into its white bib without additional mesh seams. */
-function coatMaterial(kit, palette, face) {
-  const width = 192, height = 128;
-  const pixels = new Uint8Array(width * height * 4);
-  const { base, stripe, cream, marking } = palette;
-  for (let row = 0; row < height; row++) {
-    const latitude = Math.PI * (1 - (row + 0.5) / height);
-    const y = Math.cos(latitude), ring = Math.sin(latitude);
-    for (let col = 0; col < width; col++) {
-      const longitude = 2 * Math.PI * (col + 0.5) / width;
-      const x = -Math.cos(longitude) * ring, z = Math.sin(longitude) * ring;
-      const front = smooth(-0.1, 0.7, z);
-      const phase = face
-        ? Math.abs(x) * 16.0 - y * 2.7 + Math.sin(y * 3)
-        : x * 15.0 + y * 2 + Math.sin(z * 5 + x * 5) * 1.1;
-      const stripeBody = smooth(0.43, 0.94, Math.cos(phase));
-      const stripeMask = stripeBody * marking * (face
-        ? smooth(0.08, 0.61, y + 0.6 * Math.abs(x) ** 2) * (0.35 + 0.65 * front)
-        : smooth(-0.44, 0.42, y));
-      const muzzle = 1 - smooth(0.65, 1.1, ((Math.abs(x) - 0.21) / 0.43) ** 2 + ((y + 0.29) / 0.45) ** 2);
-      const blaze = (1 - smooth(0.05, 0.28, Math.abs(x))) * (1 - smooth(-0.1, 0.38, y)) * 0.8;
-      const white = face
-        ? Math.max(muzzle, blaze, smooth(0.05, 0.71, -y + 0.16 * Math.cos(x * 4.7))) * front
-        : smooth(0.23, 0.72, -y + Math.max(0, z) * 0.24 + 0.12 * Math.sin(longitude * 2));
-      // Small, irregular follicles on each whisker pad stay attached to the fur.
-      const cheekX = Math.abs(x);
-      const follicles = face ? front * Math.max(
-        Math.exp(-950 * ((cheekX - 0.30) ** 2 + (y + 0.22) ** 2)),
-        Math.exp(-1050 * ((cheekX - 0.42) ** 2 + (y + 0.27) ** 2)),
-        Math.exp(-1100 * ((cheekX - 0.24) ** 2 + (y + 0.33) ** 2))) : 0;
-      const fiber = Math.sin(longitude * 113 + 2.3 * Math.sin(latitude * 15)) * Math.sin(latitude * 59) * 3;
-      const warmth = smooth(-0.4, 0.8, y) * 3 + fiber;
-      const offset = 4 * (row * width + col);
-      for (let channel = 0; channel < 3; channel++) {
-        const fur = THREE.MathUtils.lerp(base[channel], stripe[channel], stripeMask);
-        pixels[offset + channel] = Math.round(THREE.MathUtils.lerp(fur, cream[channel], white) + warmth - 83 * follicles);
-      }
-      pixels[offset + 3] = 255;
-    }
-  }
-  const map = new THREE.DataTexture(pixels, width, height);
-  map.colorSpace = THREE.SRGBColorSpace;
-  map.wrapS = THREE.RepeatWrapping;
-  map.generateMipmaps = true;
-  map.minFilter = THREE.LinearMipmapLinearFilter;
-  map.magFilter = THREE.LinearFilter;
-  map.needsUpdate = true;
-  const material = kit.material('#ffffff', { name: `coat-${base[0]}-${face ? 'face' : 'body'}`, roughness: 0.96 });
-  material.map = map;
-  material.addEventListener('dispose', () => map.dispose());
-  return material;
-}
-
-function earGeometry(kit, name, coat) {
+function earGeometry(kit, name) {
   return kit.geometry(`sculpted-ear-${name}`, () => {
-    const edge = new THREE.CatmullRomCurve3([[-0.11,-0.060],[-0.079,0.053],[-0.026,0.150],
-      [-0.011,0.169],[0.006,0.157],[0.082,0.047],[0.113,-0.056],[0.036,-0.083],
+    const edge = new THREE.CatmullRomCurve3([[-0.11,-0.060],[-0.079,0.053],[-0.031,0.146],
+      [-0.021,0.161],[-0.011,0.165],[0.002,0.158],[0.082,0.047],[0.113,-0.056],[0.036,-0.083],
       [-0.076,-0.082]].map(([x, y]) => new THREE.Vector3(x, y, 0)), true);
-    const outside = new THREE.Color(...coat.base.map(c => c / 255)).convertSRGBToLinear();
-    const inside = new THREE.Color('#cf9689'), deep = new THREE.Color('#ad776f');
+    const outside = new THREE.Color({ gray: '#655f60', tabby: '#765e49', golden: '#ceab7e' }[name]);
+    const inside = new THREE.Color({gray:'#ad9187',tabby:'#c79b84',golden:'#e8b7a3'}[name]);
+    const deep = new THREE.Color({gray:'#75665f',tabby:'#8b6756',golden:'#c79385'}[name]);
     const rim = outside.clone().lerp(new THREE.Color('#f5deca'), 0.35);
     const rings = [[0.01,-0.050,outside],[0.74,-0.038,outside],[1.00,-0.008,outside],
       [0.98,0.022,outside],[0.80,0.047,rim],[0.61,0.032,inside],[0.35,0.014,deep],[0.005,0.009,deep]];
@@ -81,12 +25,26 @@ function earGeometry(kit, name, coat) {
       for (let j = 0; j < sides; j++) {
         const p = edge.getPoint(j / sides);
         // The apex bends back and the raised rim casts a crescent into the concha.
-        points.push(p.x * scale, 0.013 + (p.y - 0.013) * scale, z - 0.20 * Math.max(p.y * scale, 0));
+        const height = 0.013 + (p.y - 0.013) * scale;
+        const tip = smooth(0.015, 0.17, height);
+        points.push(p.x * scale, height, z * (1.45 - 0.88 * tip) - 0.033 * tip);
         colors.push(tint.r, tint.g, tint.b);
         const a = i * sides + j, b = i * sides + (j + 1) % sides;
         if (i) indices.push(a - sides, a, b, a - sides, b, b - sides);
       }
     });
+    // Tapered hairs climb the inner wall from the lower fold; the longer ear
+    // furnishings are particularly distinctive on the fluffy golden cat.
+    const tuft = new THREE.Color(name === 'golden' ? '#f5e3c7' : '#c6b9a3');
+    for (let i = 0; i < 13; i++) {
+      const row = i % 2, side = i % 3 === 0 ? -1 : 1;
+      const x = side * (0.014 + 0.016 * (i % 4));
+      const y = -0.035 + 0.011 * (i % 5), length = (0.030 + 0.010 * (i % 3)) * (name === 'golden' ? 1.5 : 0.9);
+      const z = 0.037 + 0.002 * row, start = points.length / 3;
+      points.push(x - 0.005,y,z,x + 0.005,y,z,x + side * (0.011 + 0.005 * row),y + length,z + 0.002);
+      for (let k = 0; k < 3; k++) colors.push(tuft.r,tuft.g,tuft.b);
+      indices.push(start,start+1,start+2);
+    }
     const geometry = new THREE.BufferGeometry();
     geometry.setAttribute('position', new THREE.Float32BufferAttribute(points, 3));
     geometry.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3));
@@ -96,19 +54,27 @@ function earGeometry(kit, name, coat) {
   });
 }
 
-const cheekWidth = y => 1 + 0.09 * Math.exp(-((y + 0.15) ** 2) / 0.1);
-const muzzleDepth = (x, y) => 1 + 0.18 * Math.exp(-((Math.abs(x) - 0.23) ** 2 / 0.06 + (y + 0.23) ** 2 / 0.14));
-
-/** Sample the same skull surface as the mesh, so the lid follows the brow. */
-function faceDepth(x, y) {
-  const v = y / 0.263, u = x / (0.315 * cheekWidth(v));
-  return 0.26 * Math.sqrt(Math.max(0, 1 - u * u - v * v)) * muzzleDepth(u, v);
+function cheekWidth(y, plush) {
+  const cheek = Math.exp(-((y + 0.19) ** 2) / 0.24);
+  return 1 + (plush ? 0.167 : 0.115) * cheek - (plush ? 0.14 : 0) * smooth(0.42, 0.95, -y);
+}
+function muzzleDepth(x, y, plush) {
+  const pad = Math.exp(-((Math.abs(x) - 0.23) ** 2 / 0.050 + (y + 0.235) ** 2 / 0.073));
+  const bridge = Math.exp(-(x * x / 0.022 + (y + 0.025) ** 2 / 0.12));
+  const chin = Math.exp(-(x * x / 0.15 + (y + 0.57) ** 2 / 0.058));
+  return 1 + (plush ? 0.29 : 0.18) * pad + (plush ? 0.09 : 0) * (bridge + chin);
 }
 
-function eyelid(kit) {
-  return kit.geometry('cat-closed-lid', () => {
+/** Sample the same skull surface as the mesh, so the lid follows the brow. */
+function faceDepth(x, y, plush = false) {
+  const v = y / 0.263, u = x / (0.315 * cheekWidth(v, plush));
+  return 0.26 * Math.sqrt(Math.max(0, 1 - u * u - v * v)) * muzzleDepth(u, v, plush);
+}
+
+function eyelid(kit, plush) {
+  return kit.geometry('cat-closed-lid-' + plush, () => {
     const line = new THREE.CatmullRomCurve3([[0.051,0.015],[0.086,0.036],[0.127,0.047],
-      [0.168,0.044],[0.211,0.027]].map(([x,y]) => new THREE.Vector3(x,y,faceDepth(x,y) + 0.003)));
+      [0.168,0.044],[0.211,0.027]].map(([x,y]) => new THREE.Vector3(x,y,faceDepth(x,y,plush) + 0.0015)));
     const shape = new THREE.TubeGeometry(line, 16, 0.011, 7, false);
     const p = shape.attributes.position, vertex = new THREE.Vector3();
     for (let i = 0; i <= 16; i++) {
@@ -124,128 +90,173 @@ function eyelid(kit) {
   });
 }
 
-function sleepyFace(kit, head, coat, name) {
+function sleepyFace(kit, head, name) {
   // Flatten the bridge and broaden the cheeks, with the two muzzle pads sculpted
   // directly into the head surface for a continuous fur-to-muzzle transition.
-  const skull = kit.geometry('cat-skull', () => {
-    const g = new THREE.SphereGeometry(1, 32, 20);
+  const golden = name === 'golden';
+  const skull = kit.geometry('cat-skull-' + golden, () => {
+    const g = new THREE.SphereGeometry(1, 36, 24);
     const positions = g.attributes.position;
     for (let i = 0; i < positions.count; i++) {
       const x = positions.getX(i), y = positions.getY(i), z = positions.getZ(i);
-      positions.setXYZ(i, x * cheekWidth(y), y, z > 0 ? z * muzzleDepth(x, y) : z);
+      positions.setXYZ(i, x * cheekWidth(y, golden), y, z > 0 ? z * muzzleDepth(x, y, golden) : z);
     }
     g.computeVertexNormals();
     return g;
   });
-  const face = kit.mesh(head, skull, coatMaterial(kit, coat, true));
+  const face = kit.mesh(head, skull, createCatFur(kit, name, 'head'));
+  face.name = head.name + 'Surface';
   face.scale.set(0.315, 0.263, 0.26);
+  if (golden) addGoldenCheekFur(kit, face);
   const ears = [];
   for (const side of [-1, 1]) {
     const ear = new THREE.Group();
-    ear.position.set(side * 0.205, 0.183, -0.005);
-    ear.rotation.z = -side * 0.21;
+    ear.position.set(side * (golden ? 0.183 : 0.194), golden ? 0.155 : 0.159, -0.002);
+    ear.rotation.z = -side * (golden ? 0.19 : 0.14);
+    ear.scale.set(golden ? 0.94 : 0.93, golden ? 1.15 : name === 'tabby' ? 1.48 : 1.38, 0.97);
     head.add(ear);
-    ear.rotation.y = side * 0.14;
-    kit.mesh(ear, earGeometry(kit, name, coat), kit.material('#ffffff', {vertexColors:true})).scale.x = side;
+    ear.rotation.y = side * 0.36;
+    kit.mesh(ear, earGeometry(kit, name), kit.material('#ffffff', {vertexColors:true})).scale.x = side;
     ears.push(ear);
 
-    kit.mesh(head, eyelid(kit), '#4c3d36').scale.x = side;
-    kit.curve(head, [[0, -0.061, 0.293], [side * 0.031, -0.085, 0.289],
-      [side * 0.073, -0.080, 0.283]], 0.005, '#a7836c');
-  }
-  kit.ball(head, [0.036, 0.022, 0.019], '#ba8075', [0, -0.039, 0.291]);
-  return ears;
-}
-
-export function createCats(parent, kit) {
-  const definitions = [
-    { name: 'CatGray', pattern: 'gray', position: [-1.95, config.tabletop, 0.68], scale: 1.00, angle: -0.38 },
-    { name: 'CatTabby', pattern: 'tabby', position: [1.54, config.tabletop, 0.60], scale: 0.98, angle: -0.67 },
-    { name: 'CatGolden', pattern: 'golden', position: [1.28, 0.075, 0.93], scale: 1.30, angle: -0.50 },
-  ];
-  return definitions.map(({ name, pattern, position, scale, angle }) => {
-    const cat = new THREE.Group();
-    cat.name = name;
-    cat.position.set(...position);
-    cat.scale.setScalar(scale);
-    cat.rotation.y = angle;
-    parent.add(cat);
-    const coat = coats[pattern];
-    const curled = pattern === 'golden';
-    const upright = pattern === 'tabby';
-    const body = kit.ball(cat, [curled ? 0.58 : 0.48, 0.28, curled ? 0.39 : 0.32],
-      coatMaterial(kit, coat, false), [curled ? 0.11 : -0.06, upright ? 0.30 : 0.252, -0.02]);
-    body.rotation.z = upright ? -0.18 : 0.05;
-    const head = new THREE.Group();
-    cat.add(head);
-    if (upright) {
-      // The tabby loafs with its ruff lifted, elbows beneath it, gazing toward the laptop.
-      head.position.set(0.05, 0.48, 0.18);
-      head.rotation.set(-0.20, -0.28, 0.13);
-      kit.ball(cat, [0.238, 0.26, 0.19], '#deceb7', [0.045, 0.27, 0.19]);
-    } else if (curled) {
-      // The ginger cat sleeps on one side, cheek toward its chest and tail looped across the belly.
-      head.position.set(-0.25, 0.268, 0.19);
-      head.rotation.set(0.02, 0.30, 0.47);
-    } else {
-      head.position.set(0.17, 0.228, 0.22);
-      head.rotation.set(0.08, 0.10, -0.21);
-      head.scale.y = 0.94;
-    }
-    const ears = sleepyFace(kit, head, coat, pattern);
-    const pawGeometry = kit.geometry('tucked-cat-paw', () => {
-      const g = new THREE.SphereGeometry(1, 32, 16);
-      const p = g.attributes.position;
-      for (let i = 0; i < p.count; i++) {
-        const x = p.getX(i), y = p.getY(i), z = p.getZ(i);
-        const crease = Math.exp(-((Math.abs(x) - 0.34) ** 2) / 0.008) * Math.max(z, 0) ** 2;
-        p.setXYZ(i, x * (0.85 + 0.18 * z), y - 0.29 * crease, z - 0.11 * crease);
+    kit.mesh(head, eyelid(kit, golden), '#4c3d36').scale.x = side;
+    const lip = golden ? [[0,-0.061],[0.004,-0.079],[0.030,-0.089],[0.065,-0.077]]
+      : [[0,-0.062],[0.002,-0.081],[0.024,-0.086],[0.056,-0.083]];
+    kit.curve(head, lip.map(([x,y]) => [side*x,y,faceDepth(x,y,golden) - 0.0005]), 0.0031,
+      name === 'gray' ? '#5a514e' : name === 'tabby' ? '#635044' : '#92735e');
+    const whiskers = kit.geometry('whiskers-' + golden, () => {
+      const vertices = [], indices = [];
+      for (let w = 0; w < 3; w++) {
+        const y = -0.057 - w * 0.017, start = vertices.length / 3;
+        const stroke = new THREE.CatmullRomCurve3([[0.125,y,faceDepth(0.125,y,golden) - 0.002],
+          [0.235,y + 0.010 - w * 0.005,0.276],[0.395 - w * 0.028,y + 0.023 - w * 0.022,0.218 + w * 0.004]]
+          .map(p => new THREE.Vector3(...p)));
+        for (let k = 0; k <= 8; k++) {
+          const t = k / 8, point = stroke.getPoint(t), radius = 0.00175 * (1 - t * 0.9);
+          for (let j = 0; j < 4; j++) {
+            vertices.push(point.x,point.y + radius * Math.sin(j*Math.PI/2),point.z + radius * Math.cos(j*Math.PI/2));
+            const a = start + 4*k + j, b = start + 4*k + (j+1)%4;
+            if (k) indices.push(a - 4,b - 4,b,a - 4,b,a);
+          }
+        }
       }
+      const g = new THREE.BufferGeometry();
+      g.setAttribute('position',new THREE.Float32BufferAttribute(vertices,3));
+      g.setIndex(indices);
       g.computeVertexNormals();
       return g;
     });
-    const pawColor = {gray:'#e9dfd5', tabby:'#ead9c1', golden:'#ebcda3'}[pattern];
-    const paws = upright ? [[-0.065, 0.102, 0.315], [0.17, 0.105, 0.285]]
-      : curled ? [[-0.21, 0.105, 0.322], [-0.094, 0.115, 0.294]]
-        : [[0.077, 0.086, 0.36], [0.24, 0.078, 0.34]];
-    for (const [i, pos] of paws.entries()) {
-      const paw = kit.mesh(cat, pawGeometry, pawColor, pos);
-      paw.scale.set(curled ? 0.087 : 0.10, upright ? 0.10 : 0.079, upright ? 0.19 : 0.174);
-      paw.rotation.set(upright ? -0.25 : -0.07, (i ? -1 : 1) * (curled ? 0.75 : 0.20), 0);
+    const fan = kit.mesh(head, whiskers, name === 'gray' ? '#d4cdca' : '#d9cbb9');
+    fan.scale.x = side;
+    fan.castShadow = fan.receiveShadow = false;
+  }
+  const noseShape = kit.geometry('soft-triangle-cat-nose-' + name, () => {
+    const g = new THREE.SphereGeometry(1, 24, 14), p = g.attributes.position;
+    const leather = new THREE.Color({golden:'#c99278',gray:'#564746',tabby:'#b97650'}[name]);
+    const edge = new THREE.Color({golden:'#71544a',gray:'#382f32',tabby:'#45352e'}[name]);
+    const colors = [], tint = new THREE.Color();
+    for (let i = 0; i < p.count; i++) {
+      const x = p.getX(i), y = p.getY(i), z = p.getZ(i);
+      const nostril = Math.exp(-((Math.abs(x) - 0.72) ** 2 / 0.018 + (y + 0.025) ** 2 / 0.09));
+      p.setXYZ(i, x * (0.81 + 0.48 * y), y - 0.09 * Math.exp(-16*x*x) * Math.max(y,0), z*(1-0.20*nostril));
+      tint.copy(edge).lerp(leather, smooth(0.09,0.56,z) * (1 - 0.93*nostril));
+      colors.push(tint.r,tint.g,tint.b);
     }
-    const points = curled
-      ? [[0.21, 0.24, -0.24], [0.57, 0.22, -0.02], [0.53, 0.17, 0.26], [0.31, 0.16, 0.38], [0.028, 0.17, 0.40], [-0.09, 0.21, 0.37]]
-      : upright
-        ? [[-0.34,0.24,-0.24],[-0.47,0.13,-0.08],[-0.43,0.10,0.20],[-0.25,0.12,0.28],[-0.12,0.12,0.25]]
-        : [[-0.33,0.25,-0.19],[-0.52,0.17,0.02],[-0.43,0.14,0.26],[-0.24,0.13,0.34],[-0.055,0.14,0.32]];
-    const path = new THREE.CatmullRomCurve3(points.map(p => new THREE.Vector3(...p)));
-    const shape = kit.geometry(`cat-tail-${pattern}`, () => {
-      const geometry = new THREE.TubeGeometry(path, 40, curled ? 0.155 : 0.103, 14, false);
-      const vertex = new THREE.Vector3();
-      const tint = new THREE.Color(), colors = [];
-      const positions = geometry.attributes.position;
-      const base = new THREE.Color({ tabby:'#a17b52', gray:'#8e898e', golden:'#ce8a47' }[pattern]);
-      const stripe = new THREE.Color({ tabby:'#554537', gray:'#817f83', golden:'#b67640' }[pattern]);
-      const tip = new THREE.Color(curled ? '#ead0a6' : '#ab9b93');
-      for (let i = 0; i <= 40; i++) {
-        const t = i / 40, center = path.getPointAt(t);
-        const radius = Math.sqrt(Math.max(0.0001, 1 - Math.pow(t, curled ? 3.6 : 5)));
-        for (let side = 0; side <= 14; side++) {
-          const index = i * 15 + side;
-          const angle = 2 * Math.PI * side / 14;
-          const irregularity = curled ? 1 + 0.035 * Math.sin(t * 62 + angle * 4) : 1;
-          vertex.fromBufferAttribute(positions, index).sub(center).multiplyScalar(radius * irregularity).add(center);
-          positions.setXYZ(index, vertex.x, vertex.y, vertex.z);
-          const band = smooth(0.35, 1, Math.cos((t + 0.016 * Math.sin(angle)) * 30));
-          tint.copy(base).lerp(stripe, band * (curled ? 0.38 : 0.75)).lerp(tip, smooth(0.67,1,t) * (curled ? 0.93 : 0.3));
-          colors.push(tint.r, tint.g, tint.b);
-        }
+    g.setAttribute('color',new THREE.Float32BufferAttribute(colors,3));
+    g.computeVertexNormals();
+    return g;
+  });
+  const nose = kit.mesh(head, noseShape, kit.material('#ffffff', {vertexColors:true,roughness:0.74}),
+    [0,-0.045,faceDepth(0,-0.045,golden) + 0.001]);
+  nose.scale.set(name === 'gray' ? 0.045 : 0.052, golden ? 0.024 : 0.026, 0.016);
+  return ears;
+}
+
+const poses = [
+  {
+    name: 'CatGray', coat: 'gray', position: [-1.95, config.tabletop, 0.68], scale: 1, yaw: -0.38,
+    headAt: [0.154,0.248,0.219], headTurn: [0.025,0.085,-0.138], headSize: [0.89,0.98,1.02],
+    paws: [[0.077,0.049,0.350,0.30],[0.233,0.052,0.338,-0.16]],
+    tail: [[-0.35,0.214,-0.19],[-0.512,0.131,-0.058],[-0.485,0.110,0.155],
+      [-0.363,0.104,0.306],[-0.189,0.093,0.338],[-0.073,0.101,0.318]], tailWidth: 0.106,
+  }, {
+    name: 'CatTabby', coat: 'tabby', position: [1.54, config.tabletop, 0.60], scale: 0.98, yaw: -0.67,
+    headAt: [0.101,0.412,0.185], headTurn: [-0.145,-0.233,0.091], headSize: [0.906,1.01,1.03],
+    paws: [[0.018,0.046,0.354,0.19],[0.171,0.046,0.303,-0.10]],
+    tail: [[-0.375,0.215,-0.209],[-0.516,0.131,-0.069],[-0.506,0.111,0.115],
+      [-0.394,0.097,0.236],[-0.217,0.096,0.278],[-0.123,0.102,0.260]], tailWidth: 0.095,
+  }, {
+    name: 'CatGolden', coat: 'golden', position: [1.28, 0.075, 0.93], scale: 1.30, yaw: -0.50,
+    headAt: [-0.255,0.290,0.203], headTurn: [-0.085,0.11,0.125], headSize: [1.04,1,1],
+    paws: [[-0.325,0.050,0.372,0.30],[-0.141,0.051,0.370,-0.30]],
+    tail: [[0.37,0.21,-0.18],[0.56,0.146,-0.01],[0.51,0.133,0.255],
+      [0.32,0.130,0.355],[0.11,0.130,0.40],[-0.052,0.128,0.396]], tailWidth: 0.155,
+  },
+];
+
+function curledTail(kit, pose) {
+  return kit.geometry('tail-' + pose.coat, () => {
+    const path = new THREE.CatmullRomCurve3(pose.tail.map(p => new THREE.Vector3(...p)));
+    const steps = 40, sides = 14, plush = pose.coat === 'golden';
+    const shape = new THREE.TubeGeometry(path, steps, pose.tailWidth, sides, false);
+    const p = shape.attributes.position, vertex = new THREE.Vector3();
+    for (let i = 0; i <= steps; i++) {
+      const t = i / steps, center = path.getPointAt(t);
+      const radius = Math.sqrt(Math.max(0.0001, 1 - Math.pow(t, plush ? 3.6 : 5)));
+      for (let j = 0; j <= sides; j++) {
+        const k = i * (sides + 1) + j;
+        const variation = plush ? 1 + 0.015 * Math.sin(t * 47 + j * 8 * Math.PI / sides) : 1;
+        vertex.fromBufferAttribute(p,k).sub(center).multiplyScalar(radius * variation).add(center);
+        p.setXYZ(k,vertex.x, Math.max(0.003,vertex.y),vertex.z);
       }
-      geometry.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3));
-      geometry.computeVertexNormals();
-      return geometry;
+    }
+    // Rotate at the attachment to the rump so the base stays in the coat.
+    shape.translate(...pose.tail[0].map(v => -v));
+    shape.computeVertexNormals();
+    return shape;
+  });
+}
+
+export function createCats(parent, kit) {
+  return poses.map(pose => {
+    const cat = new THREE.Group();
+    cat.name = pose.name;
+    cat.position.set(...pose.position);
+    cat.scale.setScalar(pose.scale);
+    cat.rotation.y = pose.yaw;
+    parent.add(cat);
+
+    const golden = pose.coat === 'golden', tabby = pose.coat === 'tabby';
+    const coat = createCatFur(kit, pose.coat, 'body');
+    const body = kit.mesh(cat, golden ? curledBody(kit) : loafBody(kit, tabby), coat);
+    const head = new THREE.Group();
+    head.name = pose.name + 'Head';
+    head.position.set(...pose.headAt);
+    head.rotation.set(...pose.headTurn);
+    head.scale.set(...pose.headSize);
+    cat.add(head);
+    const ears = sleepyFace(kit, head, pose.coat);
+
+    pose.paws.forEach(([x,y,z,yaw], i) => {
+      const paw = kit.mesh(cat, foreleg(kit), createCatFur(kit, pose.coat, 'paw'), [x,y,z]);
+      paw.name = pose.name + 'Paw' + (i+1);
+      paw.scale.set(tabby ? 0.091 : golden ? 0.098 : 0.094, golden ? 0.091 : 0.085, tabby ? 0.216 : golden ? 0.208 : 0.180);
+      paw.rotation.y = yaw;
     });
-    const tail = kit.mesh(cat, shape, kit.material('#ffffff', {name:'tipped-tail', vertexColors:true}));
+    const tail = kit.mesh(cat, curledTail(kit, pose), createCatFur(kit, pose.coat, 'tail'), pose.tail[0]);
     return { cat, body, ears, tail };
+  });
+}
+
+function twitch(time, period, width) {
+  const phase = time % period;
+  return phase < width ? Math.sin(Math.PI * phase / width) ** 2 * Math.sin(2 * Math.PI * phase / width) : 0;
+}
+
+export function updateCats(cats, time) {
+  cats.forEach(({ body, ears, tail }, index) => {
+    body.scale.y = 1 + Math.sin(time * 1.7 + index) * 0.018;
+    ears[0].rotation.x = 0.091 * twitch(time + index*2.2, 8.9, 0.56);
+    tail.rotation.y = 0.035 * twitch(time + 1.6 + index*2.5, 12.4, 1.8);
   });
 }
