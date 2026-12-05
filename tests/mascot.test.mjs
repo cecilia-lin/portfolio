@@ -58,6 +58,10 @@ test('modular scene has all named joints, three cats, finite geometry, and a mod
     assert.ok(triangles < 85000, `triangle budget: ${triangles}`);
     const bounds = new Box3().setFromObject(model.scene.getObjectByName('PortfolioMascot'));
     assert.ok(bounds.min.y > -0.1 && bounds.max.y < 4.6);
+    const tabbyBounds = new Box3().setFromObject(model.scene.getObjectByName('CatTabby'));
+    for (const name of ['Book1', 'Book2', 'Book3']) {
+      assert.ok(tabbyBounds.max.x < new Box3().setFromObject(model.scene.getObjectByName(name)).min.x, 'Books must not intersect the tabby.');
+    }
   } finally { model.dispose(); }
 });
 

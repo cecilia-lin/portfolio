@@ -39,7 +39,7 @@ export function createWorkspace(parent, kit) {
   kit.mesh(lamp, kit.geometry('lamp-shade', () => new THREE.SphereGeometry(0.43, 24, 12, 0, Math.PI * 2, 0, Math.PI / 2)), shadeMaterial, [0, 0.85, 0]);
   const glow = new THREE.PointLight('#ffdca7', 1.2, 2.4, 2); glow.position.set(0, 0.76, 0); lamp.add(glow);
   for (let i = 0; i < 3; i++) {
-    const book = new THREE.Group(); book.name = `Book${i + 1}`; book.position.set(2.35, 2.04 + i * 0.15, 0.89); book.rotation.y = (i - 1) * 0.05; desk.add(book);
+    const book = new THREE.Group(); book.name = `Book${i + 1}`; book.position.set(2.48, 2.04 + i * 0.15, 0.89); book.rotation.y = (i - 1) * 0.05; desk.add(book);
     kit.box(book, [0.66, 0.14, 0.43], 0.035, ['#dcae9b', '#a7b7c7', '#e6c36d'][i]);
     kit.box(book, [0.48, 0.075, 0.012], 0.005, c.ivory, [0.03, 0, 0.218]);
   }
