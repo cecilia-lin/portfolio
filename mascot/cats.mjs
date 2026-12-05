@@ -1,5 +1,6 @@
 import * as THREE from '../vendor/three/three.module.min.js';
 import { config } from './config.mjs';
+import { createCats as createRefinedCats, updateCats as updateRefinedCats } from './golden-cat.mjs';
 
 const coats = {
   gray: { base: [153, 151, 153], stripe: [104, 102, 107], cream: [248, 239, 227], marking: 0.15 },
@@ -161,9 +162,8 @@ export function createCats(parent, kit) {
   const definitions = [
     { name: 'CatGray', pattern: 'gray', position: [-1.95, config.tabletop, 0.68], scale: 1.00, angle: -0.38 },
     { name: 'CatTabby', pattern: 'tabby', position: [1.54, config.tabletop, 0.60], scale: 0.98, angle: -0.67 },
-    { name: 'CatGolden', pattern: 'golden', position: [1.28, 0.075, 0.93], scale: 1.30, angle: -0.50 },
   ];
-  return definitions.map(({ name, pattern, position, scale, angle }) => {
+  const cats = definitions.map(({ name, pattern, position, scale, angle }) => {
     const cat = new THREE.Group();
     cat.name = name;
     cat.position.set(...position);
@@ -248,4 +248,14 @@ export function createCats(parent, kit) {
     const tail = kit.mesh(cat, shape, kit.material('#ffffff', {name:'tipped-tail', vertexColors:true}));
     return { cat, body, ears, tail };
   });
+  return [...cats, ...createRefinedCats(parent, kit)];
+}
+
+export function updateCats(cats, time) {
+  cats.slice(0, 2).forEach(({ body, ears, tail }, i) => {
+    body.scale.y = 0.28 * (1 + Math.sin(time * 1.7 + i) * 0.018);
+    ears[0].rotation.x = Math.sin(time * 0.71 + i * 2) ** 18 * 0.08;
+    tail.rotation.y = Math.sin(time * 0.45 + i) * 0.018;
+  });
+  updateRefinedCats(cats.slice(2), time);
 }

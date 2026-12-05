@@ -1,7 +1,7 @@
 import * as THREE from '../vendor/three/three.module.min.js';
 import { createKit } from './geometry.mjs';
 import { createCharacter } from './character.mjs';
-import { createCats } from './cats.mjs';
+import { createCats, updateCats } from './cats.mjs';
 import { createWorkspace } from './workspace.mjs';
 import { lightStudio } from './lighting.mjs';
 import { addContactShadows } from './contact-shadows.mjs';
@@ -31,11 +31,7 @@ export function createScene(options) {
     const pose = poseAt(time);
     const { left, right } = character.update(time, pose, offset);
     workspace.updateKeys(left, right);
-    cats.forEach(({ body, ears, tail }, i) => {
-      body.scale.y = 0.28 * (1 + Math.sin(time * 1.7 + i) * 0.018);
-      ears[0].rotation.x = Math.sin(time * 0.71 + i * 2) ** 18 * 0.08;
-      tail.rotation.y = Math.sin(time * 0.45 + i) * 0.018;
-    });
+    updateCats(cats, time);
     workspace.steam.forEach((wisp, i) => {
       const phase = (time * 0.24 + i / 3) % 1;
       wisp.position.y = phase * 0.15; wisp.position.x = Math.sin(time * 0.7 + i) * 0.014;

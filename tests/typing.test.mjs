@@ -61,7 +61,7 @@ test('alternating index pads touch the physical moving keycaps, release and chan
     }
     for (const side of ['left', 'right']) {
       assert.deepEqual([...hits[side]].sort(), [...keyTrio[side]].sort());
-      assert.ok(maxRelease[side] > 0.1, 'lift visibly between presses');
+      assert.ok(maxRelease[side] > 0.05, 'lift visibly between presses');
     }
     model.update(lastPress.time);
     assert.ok(rest[lastPress.index].y - readCap(lastPress.index, capCenter).y >= keyTravel * 0.95);

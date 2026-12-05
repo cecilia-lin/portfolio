@@ -15,6 +15,6 @@ export function sampleStroke(seconds, thinking, side) {
     previousKey: keys[(index + keys.length - 1) % keys.length],
     travel: smooth(phase / 0.36),
     depression: thinking > 0 ? 0 : smooth((phase - 0.56) / 0.09) * (1 - smooth((phase - 0.65) / 0.08)),
-    lift: (1 - down + up) * 0.124 * (1 - thinking),
+    lift: (1 - down + up) * 0.065 * (1 - thinking),
   };
 }

@@ -184,16 +184,16 @@ function buildArm(kit, parent, side, cloth, c) {
     [0.96,0.118,0.113,1], [0.982,0.115,0.110,1], [1,0.096,0.095,1],
   ]);
   sleeve.mesh.name = 'Sleeve' + label;
-  const palm = kit.ball(hand,[0.145,0.082,0.141],c.yellow,[0,0.008,0.012]);
+  const palm = kit.ball(hand,[0.153,0.098,0.155],c.yellow,[0,0.008,0.025]);
   palm.rotation.z = -sign * 0.055;
   const indexX = -sign * 0.088;
   const index = group(hand, 'Index' + label, indexX, 0, 0.077);
   // The pad is horizontal at contact. The marker is its lower pole and hits the key surface exactly.
-  kit.ball(index, [0.047,0.042,0.091], c.yellow, [0,0,0.047]);
-  const contact = group(index, 'IndexContact' + label, 0,-0.042,0.047);
-  kit.ball(hand, [0.048,0.051,0.096], c.yellow, [-sign*0.004,0.015,0.108]);
-  kit.ball(hand, [0.045,0.049,0.085], c.yellow, [sign*0.079,0.020,0.085]);
-  const thumb = kit.ball(hand, [0.058,0.058,0.083],c.yellow,[-sign*0.13,0.020,-0.002]);
+  kit.ball(index, [0.055,0.050,0.071], c.yellow, [0,0.008,0.039]);
+  const contact = group(index, 'IndexContact' + label, 0,-0.042,0.039);
+  kit.ball(hand, [0.054,0.055,0.071], c.yellow, [-sign*0.004,0.014,0.117]);
+  kit.ball(hand, [0.050,0.052,0.065], c.yellow, [sign*0.079,0.018,0.105]);
+  const thumb = kit.ball(hand, [0.064,0.062,0.074],c.yellow,[-sign*0.125,0.013,0.024]);
   thumb.rotation.y = -sign * 0.43;
   const point = new THREE.Vector3();
   const direction = new THREE.Vector3();
@@ -228,7 +228,7 @@ function buildArm(kit, parent, side, cloth, c) {
     keySurface(stroke.key,stroke.depression,anchor);
     anchor.lerp(prior,1-stroke.travel).lerp(parked,thinking);
     anchor.y += stroke.lift + 0.026 * thinking;
-    const keyFingerHeight = -0.048 - (1 - Math.min(1,stroke.lift / 0.124)) * 0.026;
+    const keyFingerHeight = -0.048 - (1 - Math.min(1,stroke.lift / 0.065)) * 0.026;
     index.position.y = THREE.MathUtils.lerp(keyFingerHeight, -0.012, w);
     index.rotation.x = 0.54 * w;
     indexOffset.copy(index.position).add(contact.position).applyQuaternion(turn);
