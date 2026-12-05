@@ -65,8 +65,8 @@ function makeHoodie(kit, chest, cloth, c) {
   for (const sign of [-1, 1]) {
     const x = sign * 0.175;
     kit.ball(chest, [0.038,0.037,0.016], '#332730', [x,0.29,0.363]);
-    kit.curve(chest, [[x,0.29,0.374],[x*1.08,0.19,0.399],[x*1.12,0.076,0.421],[x*1.04,-0.062,0.43]], 0.018, c.ivory);
-    kit.cylinder(chest, 0.018, 0.021, 0.055, '#c7b9a6', [x*1.04,-0.078,0.43]);
+    kit.curve(chest, [[x,0.29,0.374],[x,0.19,0.399],[x,0.076,0.421],[x,-0.062,0.43]], 0.018, c.ivory);
+    kit.ball(chest, [0.022,0.028,0.022], '#e8dac6', [x,-0.075,0.43]);
     kit.curve(chest, [[sign*0.21,-0.151,0.427],[sign*0.247,-0.197,0.432],[sign*0.285,-0.264,0.424]], 0.009, '#635064');
   }
 }
@@ -184,16 +184,30 @@ function buildArm(kit, parent, side, cloth, c) {
     [0.96,0.118,0.113,1], [0.982,0.115,0.110,1], [1,0.096,0.095,1],
   ]);
   sleeve.mesh.name = 'Sleeve' + label;
-  const palm = kit.ball(hand,[0.153,0.098,0.155],c.yellow,[0,0.008,0.025]);
+  const mitten = kit.geometry('typing-mitten', () => {
+    const geometry = new THREE.SphereGeometry(1, 48, 32);
+    const vertices = geometry.attributes.position;
+    for (let i = 0; i < vertices.count; i++) {
+      const x = vertices.getX(i), y = vertices.getY(i), z = vertices.getZ(i);
+      // Two shallow furrows sculpt three rounded fingers into the palm.
+      const front = THREE.MathUtils.smoothstep(z, 0.25, 0.85);
+      const grooves = Math.exp(-(((x - 0.31) / 0.10) ** 2))
+        + Math.exp(-(((x + 0.31) / 0.10) ** 2));
+      vertices.setXYZ(i, x, y - 0.12 * grooves * front * Math.max(0, y + 0.4),
+        z - 0.08 * grooves * front);
+    }
+    geometry.computeVertexNormals();
+    return geometry;
+  });
+  const palm = kit.mesh(hand, mitten, c.yellow, [0,0.008,0.025]);
+  palm.scale.set(0.153,0.098,0.155);
   palm.rotation.z = -sign * 0.055;
   const indexX = -sign * 0.088;
   const index = group(hand, 'Index' + label, indexX, 0, 0.077);
   // The pad is horizontal at contact. The marker is its lower pole and hits the key surface exactly.
   kit.ball(index, [0.055,0.050,0.071], c.yellow, [0,0.008,0.039]);
   const contact = group(index, 'IndexContact' + label, 0,-0.042,0.039);
-  kit.ball(hand, [0.054,0.055,0.071], c.yellow, [-sign*0.004,0.014,0.117]);
-  kit.ball(hand, [0.050,0.052,0.065], c.yellow, [sign*0.079,0.018,0.105]);
-  const thumb = kit.ball(hand, [0.064,0.062,0.074],c.yellow,[-sign*0.125,0.013,0.024]);
+  const thumb = kit.ball(hand, [0.055,0.055,0.070],c.yellow,[-sign*0.115,0.013,0.035]);
   thumb.rotation.y = -sign * 0.43;
   const point = new THREE.Vector3();
   const direction = new THREE.Vector3();
