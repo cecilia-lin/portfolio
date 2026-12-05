@@ -51,7 +51,9 @@ export function mountMascot(host, loadScene, environment = window) {
   const onVisibility = () => { if (doc.hidden) engine?.pointer(null); else start(); sync(); };
   const onToggle = () => { paused = !paused; updateButton(); sync(); };
   const onPointer = event => {
-    if (finePointer.matches && !motion.matches && event.pointerType !== 'touch') engine?.pointer(event.clientX);
+    if (visible && !paused && !doc.hidden && finePointer.matches && !motion.matches && event.pointerType !== 'touch') {
+      engine?.pointer(event.clientX, event.clientY);
+    }
   };
   const neutral = () => engine?.pointer(null);
   const onPointerOut = event => { if (!event.relatedTarget) neutral(); };

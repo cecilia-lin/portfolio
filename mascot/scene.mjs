@@ -3,6 +3,8 @@ import { createKit } from './geometry.mjs';
 import { createCharacter } from './character.mjs';
 import { createCats } from './cats.mjs';
 import { createWorkspace } from './workspace.mjs';
+import { lightStudio } from './lighting.mjs';
+import { addContactShadows } from './contact-shadows.mjs';
 import { poseAt } from './animation.mjs';
 
 export function createScene(options) {
@@ -12,14 +14,13 @@ export function createScene(options) {
   const workspace = createWorkspace(root, kit);
   const character = createCharacter(root, kit);
   const cats = createCats(root, kit);
-  scene.add(new THREE.HemisphereLight('#fff5e6', '#a8b5ba', 2.5));
-  const key = new THREE.DirectionalLight('#fff2db', 3.5); key.position.set(-3, 7, 5); key.castShadow = true;
-  key.shadow.mapSize.set(1024, 1024); key.shadow.camera.left = key.shadow.camera.bottom = -4.5; key.shadow.camera.right = key.shadow.camera.top = 4.5;
-  key.shadow.camera.near = 0.1; key.shadow.camera.far = 18; key.shadow.normalBias = 0.025; key.shadow.bias = -0.0001; scene.add(key);
-  const fill = new THREE.DirectionalLight('#e6e7ff', 1.1); fill.position.set(4, 4, -3); scene.add(fill);
+  const disposeLights = lightStudio(scene);
+  const disposeShadows = addContactShadows(root);
   const camera = new THREE.OrthographicCamera(-4, 4, 3, -3, 0.1, 40);
-  camera.zoom = 1.15;
-  camera.position.set(5.7, 4.4, 9); camera.lookAt(0, 1.9, 0); camera.updateMatrixWorld();
+  camera.zoom = 1.26;
+  camera.position.set(-3.9, 5.15, 8.1);
+  camera.lookAt(0, 1.99, 0.22);
+  camera.updateMatrixWorld();
   const eyeCenter = new THREE.Vector3();
   function resize(aspect) {
     const halfHeight = Math.max(2.8, 4.15 / aspect);
@@ -28,7 +29,8 @@ export function createScene(options) {
   }
   function update(time, offset = 0) {
     const pose = poseAt(time);
-    character.update(time, pose, offset);
+    const { left, right } = character.update(time, pose, offset);
+    workspace.updateKeys(left, right);
     cats.forEach(({ body, ears, tail }, i) => {
       body.scale.y = 0.28 * (1 + Math.sin(time * 1.7 + i) * 0.018);
       ears[0].rotation.x = Math.sin(time * 0.71 + i * 2) ** 18 * 0.08;
@@ -50,7 +52,7 @@ export function createScene(options) {
   update(0);
   return {
     scene, camera, character, workspace, cats, update, resize,
-    projectEyes() { return eyeCenter.set(0, 0.55, 0.456).applyMatrix4(character.head.matrixWorld).project(camera); },
-    dispose() { key.shadow.dispose(); kit.dispose(); },
+    projectEyes() { return eyeCenter.set(0, 0.645, 0.535).applyMatrix4(character.head.matrixWorld).project(camera); },
+    dispose() { disposeShadows(); disposeLights(); kit.dispose(); },
   };
 }

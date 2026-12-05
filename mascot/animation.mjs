@@ -40,3 +40,34 @@ export function eyeTarget(pointerX, eyeScreenX, viewportWidth) {
   const outsideNeutralZone = Math.sign(displacement) * Math.max(0, Math.abs(displacement) - 24);
   return clamp(outsideNeutralZone / Math.max(1, viewportWidth * 0.45), -1, 1) * config.eyeTravel;
 }
+
+/** Only a rapid movement captures attention. Sample in CSS pixels on a monotonic clock. */
+export function createCursorAttention() {
+  let sample = null;
+  let cursorX = null;
+  let attentiveUntil = -Infinity;
+
+  return {
+    move(x, y, now) {
+      cursorX = x;
+      if (sample) {
+        const interval = now - sample.time;
+        // Group high-frequency mouse events to avoid tracking subpixel jitter.
+        if (interval >= 0 && interval < 12) return;
+        if (interval >= 12 && interval <= 120) {
+          const distance = Math.hypot(x - sample.x, y - sample.y);
+          if (distance * 1000 / interval >= config.distractionSpeed) {
+            attentiveUntil = now + config.glanceHoldMs;
+          }
+        }
+      }
+      sample = { x, y, time: now };
+    },
+    targetX(now) { return now < attentiveUntil ? cursorX : null; },
+    reset() {
+      sample = null;
+      cursorX = null;
+      attentiveUntil = -Infinity;
+    },
+  };
+}

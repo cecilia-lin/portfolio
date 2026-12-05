@@ -1,10 +1,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readFile } from 'node:fs/promises';
+import { readFile, readdir } from 'node:fs/promises';
 import { gzipSync } from 'node:zlib';
 import { Vector3, Box3 } from '../vendor/three/three.module.min.js';
 import { config } from '../mascot/config.mjs';
-import { poseAt, blinkAt, eyeTarget, damp } from '../mascot/animation.mjs';
+import { poseAt, blinkAt, createCursorAttention, eyeTarget, damp } from '../mascot/animation.mjs';
 import { createScene } from '../mascot/scene.mjs';
 import { mountMascot } from '../mascot/controller.mjs';
 
@@ -38,7 +38,38 @@ test('eyes track both viewport directions independently, stay bounded, and damp 
   assert.ok(blinkAt(4) > 0.99);
 });
 
-test('modular scene has all named joints, three cats, finite geometry, and a modest mesh budget', () => {
+test('quick cursor movement captures attention briefly before the gaze returns to work', () => {
+  const gaze = createCursorAttention();
+  gaze.move(100, 200, 0);
+  gaze.move(103, 202, 20);
+  assert.equal(gaze.targetX(20), null, 'ordinary movement does not distract');
+  gaze.move(380, 200, 800);
+  assert.equal(gaze.targetX(800), null, 'a stale sample cannot trigger a glance');
+  gaze.move(380, 260, 824);
+  assert.equal(gaze.targetX(824), 380, 'a vertical flick attracts a horizontal glance toward the cursor');
+  gaze.move(383, 260, 850);
+  assert.equal(gaze.targetX(850), 383, 'the gaze stays on the cursor during a glance');
+  assert.equal(gaze.targetX(824 + config.glanceHoldMs), null, 'slow movement does not keep attention');
+  gaze.move(310, 260, 1500);
+  gaze.move(270, 260, 1520);
+  assert.equal(gaze.targetX(1520), 270);
+  gaze.reset();
+  gaze.move(5, 10, 1536);
+  assert.equal(gaze.targetX(1536), null, 'returning after pointer exit starts a fresh sample');
+});
+
+test('high-frequency pointer samples detect a flick without reacting to small jitter', () => {
+  const gaze = createCursorAttention();
+  for (let t = 0; t <= 64; t += 2) gaze.move(100 + t % 3, 10, t);
+  assert.equal(gaze.targetX(64), null);
+  for (let t = 66; t <= 96; t += 2) gaze.move(100 + (t - 64) * 2, 10, t);
+  assert.equal(gaze.targetX(96), 164);
+});
+
+test('modular scene has all named joints, three cats, finite geometry, and a modest mesh budget', t => {
+  // Include the keyboard legend mesh, which is normally created only with a canvas.
+  globalThis.document = { createElement: () => ({ getContext: () => ({ fillText() {} }) }) };
+  t.after(() => { delete globalThis.document; });
   const model = createScene({ textures: false });
   try {
     for (const name of ['HeadPivot', 'EyeLeft', 'EyeRight', 'ShoulderLeft', 'ElbowLeft', 'HandLeft', 'ShoulderRight', 'ElbowRight', 'HandRight', 'Headphones', 'ThoughtBubble', 'CatGray', 'CatTabby', 'CatGolden', 'Laptop', 'DeskLamp']) assert.ok(model.scene.getObjectByName(name), name);
@@ -51,7 +82,8 @@ test('modular scene has all named joints, three cats, finite geometry, and a mod
       if (!object.isMesh) return;
       meshes++;
       const positions = object.geometry.attributes.position;
-      triangles += (object.geometry.index?.count ?? positions.count) / 3;
+      const instanceCount = object.isInstancedMesh ? object.count : 1;
+      triangles += (object.geometry.index?.count ?? positions.count) / 3 * instanceCount;
       for (const value of positions.array) assert.ok(Number.isFinite(value));
     });
     assert.ok(meshes < 180, `mesh budget: ${meshes}`);
@@ -143,8 +175,12 @@ test('mascot loads lazily, pauses offscreen/hidden, preserves explicit pause, an
   ui.environment.emit('pointerout', { relatedTarget: null });
   assert.equal(engine.calls.at(-1), null);
   ui.visible(false); assert.equal(engine.active, false);
+  ui.environment.emit('pointermove', { pointerType: 'mouse', clientX: 300 });
+  assert.equal(engine.calls.at(-1), null, 'offscreen samples are ignored');
   ui.visible(true); ui.button.emit('click');
   assert.equal(engine.active, false);
+  ui.environment.emit('pointermove', { pointerType: 'mouse', clientX: 200 });
+  assert.equal(engine.calls.at(-1), null, 'explicit pause ignores movement');
   assert.equal(ui.button.attributes.get('aria-label'), 'Resume mascot animation');
   assert.equal(ui.button.dataset.state, 'paused');
   ui.document.hidden = true; ui.document.emit('visibilitychange');
@@ -198,8 +234,11 @@ test('context loss restores fallback and recovery can initialize again', async (
   ui.dispose();
 });
 
-test('fallback and locally vendored runtime fit the compressed transfer budget', async () => {
+test('fallback, runtime, and mascot modules together fit the compressed transfer budget', async () => {
   const assets = ['images/mascot-fallback.png', 'vendor/three/three.module.min.js', 'vendor/three/three.core.min.js'];
+  const modules = await readdir(new URL('../mascot/', import.meta.url));
+  assets.push(...modules.filter(name => name.endsWith('.mjs')).map(name => `mascot/${name}`));
   const sizes = await Promise.all(assets.map(async path => gzipSync(await readFile(new URL(`../${path}`, import.meta.url))).length));
-  assert.ok(sizes.reduce((sum, value) => sum + value, 0) < 3_000_000);
+  const bytes = sizes.reduce((sum, value) => sum + value, 0);
+  assert.ok(bytes < 3_000_000, `compressed mascot assets: ${bytes} bytes`);
 });

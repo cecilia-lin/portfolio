@@ -1,27 +1,18 @@
 # Portfolio mascot
 
-Home uses a native ES module and locally vendored **Three.js 0.181.2**. No React, build step, remote runtime, GIF, or GLB download is required. The models are procedural rounded geometry, with shared materials and small generated wood/rug textures.
+The homepage loads the desk scene when it enters view. The fallback is a transparent illustration at `images/mascot-fallback.png`, generated with the built-in image-generation tool from the supplied 3D reference. The original prompts are recorded below. Local Three.js modules render the interactive scene. [Three.js license](../vendor/three/LICENSE)
 
-## Files and behavior
+## Interaction
 
-- `mascot/config.mjs`: palette, 12-second timing, eye sensitivity, pixel-ratio cap.
-- `mascot/character.mjs`, `cats.mjs`, `workspace.mjs`, `geometry.mjs`: independently named head, eyes, headphones, arm joints, three cats, and workspace objects.
-- `mascot/animation.mjs`: deterministic pose blending and delta-time eye damping.
-- `mascot/scene.mjs`: fixed camera, lighting, ambient animation, projection, resource cleanup.
-- `mascot/controller.mjs`: lazy initialization, pause/resume, motion preferences, window-level pointer tracking, visibility, context recovery, teardown.
-- `mascot/index.mjs`: optional WebGL renderer, capped at 1.5 device pixel ratio.
+The character alternates between typing and resting a hand on its chin. During typing, each fingertip reaches a key and the keycap moves with the stroke. A quick mouse movement above 800 CSS pixels per second draws the eyes toward the pointer. After 360 milliseconds without another fast movement, the eyes ease back toward the laptop.
 
-The cycle codes for six seconds, blends into thinking for one second, holds for three seconds, blends back for 1.2 seconds, then resumes coding. The thinking elbow's 0.13-unit joint radius reaches the 1.94-unit tabletop. Eyes retain their local oval geometry and move independently of head poses, including when the pointer is over the introduction.
+Rendering pauses when the scene is offscreen, the tab is hidden, or the visitor selects pause. Reduced motion uses the static illustration, as do browsers without JavaScript or WebGL. Touch input leaves the gaze on the laptop.
 
-The canvas never captures pointer input or scroll. Fine-pointer tracking is disabled on touch devices. Rendering stops off-screen, in hidden tabs, and while explicitly paused. With reduced motion, JavaScript disabled, failed initialization, or lost WebGL context, the static fallback remains available. Preference changes and page disposal release listeners, observers, geometry, textures, materials, shadow resources, and the renderer.
+## Maintenance
 
-## Assets and verification limits
-
-`images/mascot-fallback.png` is a transparent static illustration created with the built-in image-generation tool using the supplied 3D reference. It matches the subject and palette; it is **not a screenshot of the procedural meshes**. The interactive models are a simpler clay interpretation, rather than the reference's detailed fur/fabric render. The three cats follow the reference's gray/white, tabby/white, and golden/cream descriptions; no individual pet photographs were provided in this request.
-
-The procedural scene has 131 meshes and approximately 62,000 triangles. The fallback plus compressed Three.js modules stay below 3 MB. Tests cover timing continuity, blink and eye damping, named geometry, joint contact, projection, lazy loading, visibility, user pause, reduced motion, touch behavior, failed initialization, async cancellation, context recovery, cleanup, and transfer size. A browser/GPU visual review was unavailable in this session; appearance, shadows, and device performance still need a browser review.
-
-Three.js is MIT licensed; the unmodified vendored files and license are in `vendor/three/`. The npm archive's integrity was checked before copying those files. API references: [renderer](https://threejs.org/docs/pages/WebGLRenderer), [installation](https://threejs.org/manual/pages/installation.html).
+- Adjust cycle timing, gaze sensitivity, colors, and the pixel-ratio cap in `mascot/config.mjs`.
+- Keep physical key locations and keystroke timing in `mascot/keyboard.mjs` and `mascot/typing.mjs`. The character and workspace both use these positions.
+- Run `node --test tests/mascot.test.mjs` to check animation, lifecycle, and budgets. The scene must stay below 180 mesh objects and 85,000 rendered triangles, including instanced geometry and key legends. The combined gzip size of the fallback, mascot modules, and vendored runtime must stay below 3 MB.
 
 ## Final fallback prompt
 
