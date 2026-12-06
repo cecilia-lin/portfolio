@@ -176,23 +176,16 @@ nav a:hover { color: var(--accent); }
 .album-scene { position: relative; perspective: 1800px; }
 .album-spread { position: relative; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); padding: 10px; border: 1px solid #cdbfac; border-radius: 8px 12px 12px 8px; background: var(--album-cover-color, var(--clay)); box-shadow: 0 20px 48px #35413c26, 0 4px 0 #e5d9ca; }
 .album-spread::after { content: ''; position: absolute; left: calc(50% - 13px); top: 10px; bottom: 10px; z-index: 2; width: 26px; background: linear-gradient(90deg, transparent, #87756520 48%, #fffdf6b3 52%, transparent); pointer-events: none; }
-.album-edge { position: absolute; z-index: 3; top: 10px; bottom: 10px; width: 48px; overflow: visible; border: 0; padding: 0; background: transparent; cursor: pointer; perspective: 700px; }
+.album-edge { position: absolute; z-index: 3; top: 10px; bottom: 10px; width: 48px; overflow: visible; border: 0; padding: 0; background: transparent; cursor: pointer; }
 .album-edge-prev { left: 10px; }
 .album-edge-next { right: 10px; }
 .album-edge:disabled, .album-edge[hidden] { display: none; }
-.album-edge::after { content: ''; position: absolute; top: 0; bottom: 0; width: 42px; opacity: 0; background: linear-gradient(90deg, #a18b78, #e2d3c1 38%, #bfa995 85%); box-shadow: -6px 0 12px #4a3a2b45; border-radius: 55% 3px 3px 45% / 12% 2px 2px 18%; transition: opacity 220ms ease, transform 220ms ease; pointer-events: none; }
-.album-edge-next::after { right: 0; transform: rotateY(-70deg); transform-origin: right center; }
-.album-edge-prev::after { left: 0; background: linear-gradient(90deg, #bfa995, #e2d3c1 62%, #a18b78); box-shadow: 6px 0 12px #4a3a2b45; border-radius: 3px 55% 45% 3px / 2% 12% 18% 2%; transform: rotateY(70deg); transform-origin: left center; }
-.album-edge:hover::after, .album-edge:focus-visible::after { opacity: 1; }
-.album-edge-next:hover::after, .album-edge-next:focus-visible::after { transform: translateX(-3px) rotateY(-15deg); }
-.album-edge-prev:hover::after, .album-edge-prev:focus-visible::after { transform: translateX(3px) rotateY(15deg); }
-.album-edge:has(.album-corner:hover)::after { opacity: 0; }
-.album-corner { position: absolute; z-index: 1; width: 76px; height: 76px; filter: drop-shadow(-4px -3px 5px #493b2d38); }
+.album-corner { position: absolute; z-index: 1; width: 76px; height: 76px; filter: drop-shadow(0 4px 4px #493b2d38); }
 .album-corner::after { content: ''; position: absolute; inset: 0; opacity: 0; background: linear-gradient(135deg, #a18b78 20%, #f4e9db 53%, #b6a08c 88%); clip-path: polygon(0 100%, 100% 0, 80% 75%, 64% 70%); clip-path: path('M 0 76 Q 51 68 76 0 Q 74 41 64 53 Q 58 60 48 53 Q 34 69 0 76 Z'); transform: scale(.55); transform-origin: bottom right; transition: opacity 180ms ease, transform 220ms ease; }
 .album-corner:hover::after { opacity: 1; transform: scale(1); }
 .album-edge-next .album-corner { right: 0; }
 .album-edge-prev .album-corner { left: 0; transform: scaleX(-1); }
-.album-corner-top { top: 0; transform: scaleY(-1); }
+.album-corner-top { top: 0; transform: scaleY(-1); filter: drop-shadow(0 -4px 4px #493b2d38); }
 .album-edge-prev .album-corner-top { transform: scale(-1, -1); }
 .album-corner-bottom { bottom: 0; }
 .album-edge:focus-visible { outline: 2px solid var(--accent); outline-offset: -4px; }
@@ -394,7 +387,6 @@ nav a:hover { color: var(--accent); }
   :root:has(.nav-toggle[hidden]) { scroll-padding-top: 170px; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .album-edge::after, .album-corner { transition: none; }
   :root { scroll-behavior: auto; } *, *::before, *::after { animation: none !important; transition: none !important; }
   .album-cover:hover, .album-cover:focus-visible { transform: rotate(var(--tilt)); }
 }
