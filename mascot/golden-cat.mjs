@@ -56,7 +56,7 @@ function earGeometry(kit, name) {
 
 function cheekWidth(y, plush) {
   const cheek = Math.exp(-((y + 0.19) ** 2) / 0.24);
-  return 1 + (plush ? 0.10 : 0.115) * cheek - (plush ? 0.055 : 0) * smooth(0.25, 1, -y);
+  return 1 + (plush ? 0.08 : 0.115) * cheek;
 }
 function muzzleDepth(x, y, plush) {
   const pad = Math.exp(-((Math.abs(x) - 0.23) ** 2 / 0.050 + (y + 0.235) ** 2 / 0.073));
@@ -174,20 +174,8 @@ function sleepyFace(kit, head, name) {
 
 const poses = [
   {
-    name: 'CatGray', coat: 'gray', position: [-1.95, config.tabletop, 0.68], scale: 1, yaw: -0.38,
-    headAt: [0.154,0.248,0.219], headTurn: [0.025,0.085,-0.138], headSize: [0.89,0.98,1.02],
-    paws: [[0.077,0.049,0.350,0.30],[0.233,0.052,0.338,-0.16]],
-    tail: [[-0.35,0.214,-0.19],[-0.512,0.131,-0.058],[-0.485,0.110,0.155],
-      [-0.363,0.104,0.306],[-0.189,0.093,0.338],[-0.073,0.101,0.318]], tailWidth: 0.106,
-  }, {
-    name: 'CatTabby', coat: 'tabby', position: [1.54, config.tabletop, 0.60], scale: 0.98, yaw: -0.67,
-    headAt: [0.101,0.412,0.185], headTurn: [-0.145,-0.233,0.091], headSize: [0.906,1.01,1.03],
-    paws: [[0.018,0.046,0.354,0.19],[0.171,0.046,0.303,-0.10]],
-    tail: [[-0.375,0.215,-0.209],[-0.516,0.131,-0.069],[-0.506,0.111,0.115],
-      [-0.394,0.097,0.236],[-0.217,0.096,0.278],[-0.123,0.102,0.260]], tailWidth: 0.095,
-  }, {
     name: 'CatGolden', coat: 'golden', position: [1.28, 0.075, 0.93], scale: 1.30, yaw: -0.50,
-    headAt: [-0.255,0.290,0.203], headTurn: [-0.085,0.11,0.125], headSize: [1.04,1,1],
+    headAt: [-0.255,0.316,0.203], headTurn: [-0.085,0.11,0.125], headSize: [0.98,1.16,1.10],
     paws: [[-0.325,0.050,0.372,0.30],[-0.141,0.051,0.370,-0.30]],
     tail: [[0.37,0.21,-0.18],[0.56,0.146,-0.01],[0.51,0.133,0.255],
       [0.32,0.130,0.355],[0.11,0.130,0.40],[-0.052,0.128,0.396]], tailWidth: 0.155,
@@ -218,7 +206,7 @@ function curledTail(kit, pose) {
 }
 
 export function createCats(parent, kit) {
-  return poses.filter(pose => pose.coat === 'golden').map(pose => {
+  return poses.map(pose => {
     const cat = new THREE.Group();
     cat.name = pose.name;
     cat.position.set(...pose.position);

@@ -99,7 +99,7 @@ function earGeometry(kit, name, coat) {
   });
 }
 
-const cheekWidth = y => 1 + 0.055 * Math.exp(-((y + 0.15) ** 2) / 0.25);
+const cheekWidth = y => 1 + 0.18 * Math.exp(-((y + 0.20) ** 2) / 0.42);
 const muzzleDepth = (x, y) => 1 + 0.18 * Math.exp(-((Math.abs(x) - 0.23) ** 2 / 0.06 + (y + 0.23) ** 2 / 0.14));
 
 /** Sample the same skull surface as the mesh, so the lid follows the brow. */
@@ -190,9 +190,9 @@ export function createCats(parent, kit) {
       head.position.set(-0.25, 0.268, 0.19);
       head.rotation.set(0.02, 0.30, 0.47);
     } else {
-      head.position.set(0.17, 0.228, 0.22);
+      head.position.set(0.17, 0.255, 0.22);
       head.rotation.set(0.08, 0.10, -0.21);
-      head.scale.y = 0.94;
+      head.scale.set(0.90, 1.04, 1);
     }
     const ears = sleepyFace(kit, head, coat, pattern);
     const pawGeometry = kit.geometry('tucked-cat-paw', () => {

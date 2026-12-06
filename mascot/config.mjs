@@ -6,8 +6,6 @@ export const config = Object.freeze({
   codingReturn: 11.2,
   eyeTravel: 0.10,
   eyeDamping: 13,
-  distractionSpeed: 800, // CSS pixels per second in either direction
-  glanceHoldMs: 360,
   maxPixelRatio: 1.5,
   tabletop: 1.94,
   colors: Object.freeze({

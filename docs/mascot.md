@@ -4,7 +4,7 @@ The homepage loads the desk scene when it enters view. The fallback is a transpa
 
 ## Interaction
 
-The character alternates between typing and resting a hand on its chin. During typing, each fingertip reaches a key and the keycap moves with the stroke. A quick mouse movement above 800 CSS pixels per second draws the eyes toward the pointer. After 360 milliseconds without another fast movement, the eyes ease back toward the laptop.
+The character alternates between typing and resting a hand on its chin. The hands follow moving keycaps, and the eyes follow the mouse horizontally. Hovering over a cat briefly twitches its ear. Dragging the scene or using the arrow keys rotates the camera.
 
 Rendering pauses when the scene is offscreen, the tab is hidden, or the visitor selects pause. Reduced motion uses the static illustration, as do browsers without JavaScript or WebGL. Touch input leaves the gaze on the laptop.
 
@@ -12,7 +12,8 @@ Rendering pauses when the scene is offscreen, the tab is hidden, or the visitor 
 
 - Adjust cycle timing, gaze sensitivity, colors, and the pixel-ratio cap in `mascot/config.mjs`.
 - Keep physical key locations and keystroke timing in `mascot/keyboard.mjs` and `mascot/typing.mjs`. The character and workspace both use these positions.
-- Run `node --test tests/mascot.test.mjs` to check animation, lifecycle, and budgets. The scene must stay below 180 mesh objects and 85,000 rendered triangles, including instanced geometry and key legends. The combined gzip size of the fallback, mascot modules, and vendored runtime must stay below 3 MB.
+- The laptop display uses `images/screenshot.png`. Its miniature scene updates at most five times per second while the display faces the viewer.
+- Run `node --test tests/mascot.test.mjs tests/laptop-screen.test.mjs` to check animation, lifecycle, and budgets. The scene must stay below 180 mesh objects and 85,000 rendered triangles, including instanced geometry and key legends. The combined gzip size of the fallback, screenshot, mascot modules, and vendored runtime must stay below 4 MB.
 
 ## Final fallback prompt
 

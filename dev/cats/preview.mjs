@@ -1,6 +1,7 @@
 import * as THREE from '../../vendor/three/three.module.min.js';
 import { createKit } from '../../mascot/geometry.mjs';
 import * as catModels from '../../mascot/cats.mjs';
+import { lightStudio } from '../../mascot/lighting.mjs';
 
 // Fixed resolution, lighting, camera and model origins make captures comparable
 // when this preview is run against different versions of the cat meshes.
@@ -8,10 +9,12 @@ const views = {
   'three-quarter': [-0.62, 0.37, 1],
   front: [0, 0.075, 1],
   side: [-1, 0.075, 0],
+  right: [1, 0.075, 0],
+  rear: [0, 0.075, -1],
 };
 const order = ['CatGolden', 'CatGray', 'CatTabby'];
 const form = document.querySelector('#controls');
-const { cat, view, time } = form.elements;
+const { cat, view, time, zoom, rotation, lighting, wireframe } = form.elements;
 const play = document.querySelector('#play');
 const canvas = document.querySelector('#cat-canvas');
 const status = document.querySelector('#status');
@@ -22,6 +25,12 @@ function restoreSelect(control) {
 }
 restoreSelect(cat);
 restoreSelect(view);
+restoreSelect(lighting);
+const savedZoom = Number(params.get('zoom'));
+if (savedZoom >= 0.5 && savedZoom <= 3) zoom.value = String(savedZoom);
+const savedRotation = Number(params.get('rotation'));
+if (savedRotation >= -180 && savedRotation <= 180) rotation.value = String(savedRotation);
+wireframe.checked = params.has('wireframe');
 const startTime = Number(params.get('time'));
 if (Number.isFinite(startTime) && startTime >= 0) time.value = String(startTime);
 
@@ -46,6 +55,10 @@ function start() {
   const rim = new THREE.DirectionalLight('#fff4e8', 1.2);
   rim.position.set(3, 3, -3);
   scene.add(hemisphere, key, rim);
+  const studioLights = [hemisphere, key, rim];
+  const portfolioLights = new THREE.Group();
+  scene.add(portfolioLights);
+  const disposePortfolioLights = lightStudio(portfolioLights);
   const floor = new THREE.Mesh(new THREE.PlaneGeometry(18, 18), new THREE.ShadowMaterial({ opacity: 0.16 }));
   floor.receiveShadow = true;
   floor.rotation.x = -Math.PI / 2;
@@ -58,7 +71,8 @@ function start() {
   const focus = new THREE.Vector3(0, 0.42, 0);
   function compose() {
     const all = cat.value === 'all';
-    direction.fromArray(views[view.value]).normalize();
+    direction.fromArray(views[view.value]).normalize()
+      .applyAxisAngle(camera.up, THREE.MathUtils.degToRad(rotation.valueAsNumber));
     screenRight.crossVectors(camera.up, direction).normalize();
     for (const { cat: model } of cats) {
       const index = order.indexOf(model.name);
@@ -69,7 +83,7 @@ function start() {
     }
     camera.position.copy(focus).addScaledVector(direction, 6);
     camera.lookAt(focus);
-    const halfWidth = all ? 2.46 : 0.98;
+    const halfWidth = (all ? 2.46 : 0.98) / zoom.valueAsNumber;
     camera.left = -halfWidth;
     camera.right = halfWidth;
     camera.top = halfWidth * canvas.height / canvas.width;
@@ -101,6 +115,15 @@ function start() {
   function refresh() {
     if (!form.reportValidity()) return;
     pause();
+    studioLights.forEach(light => { light.visible = lighting.value === 'studio'; });
+    portfolioLights.visible = lighting.value === 'portfolio';
+    scene.environment = portfolioLights.visible ? portfolioLights.environment : null;
+    scene.environmentIntensity = portfolioLights.environmentIntensity;
+    cats.forEach(({ cat: model }) => model.traverse(object => {
+      if (!object.isMesh) return;
+      const materials = Array.isArray(object.material) ? object.material : [object.material];
+      materials.forEach(material => { material.wireframe = wireframe.checked; });
+    }));
     compose();
     draw(time.valueAsNumber);
     status.textContent = catModels.updateCats ? '' : 'Rest pose from this model revision.';
@@ -130,6 +153,26 @@ function start() {
   form.addEventListener('change', () => {
     if (form.checkValidity()) { refresh(); save(); }
   });
+  let drag = null;
+  canvas.addEventListener('pointerdown', event => {
+    if (event.pointerType === 'mouse' && event.button !== 0) return;
+    drag = { id: event.pointerId, x: event.clientX, rotation: rotation.valueAsNumber };
+    canvas.setPointerCapture(event.pointerId);
+  });
+  canvas.addEventListener('pointermove', event => {
+    if (!drag || drag.id !== event.pointerId) return;
+    const angle = drag.rotation + (event.clientX - drag.x) * 0.5;
+    rotation.value = String(THREE.MathUtils.euclideanModulo(angle + 180, 360) - 180);
+    refresh();
+  });
+  function finishDrag(event) {
+    if (!drag || drag.id !== event.pointerId) return;
+    drag = null;
+    save();
+  }
+  canvas.addEventListener('pointerup', finishDrag);
+  canvas.addEventListener('pointercancel', finishDrag);
+  canvas.addEventListener('lostpointercapture', finishDrag);
   document.addEventListener('visibilitychange', () => {
     if (document.hidden && playing) { pause(); save(); }
   });
@@ -139,11 +182,27 @@ function start() {
     floor.geometry.dispose();
     floor.material.dispose();
     key.shadow.dispose();
+    disposePortfolioLights();
     kit.dispose();
     renderer.dispose();
   });
   refresh();
 }
+
+const reference = document.querySelector('#reference');
+const referenceImage = document.querySelector('#reference-image');
+let referenceUrl;
+reference.addEventListener('change', () => {
+  if (referenceUrl) URL.revokeObjectURL(referenceUrl);
+  const file = reference.files[0];
+  referenceUrl = file ? URL.createObjectURL(file) : undefined;
+  referenceImage.hidden = !referenceUrl;
+  if (referenceUrl) referenceImage.src = referenceUrl;
+  else referenceImage.removeAttribute('src');
+});
+window.addEventListener('pagehide', event => {
+  if (!event.persisted && referenceUrl) URL.revokeObjectURL(referenceUrl);
+});
 
 try {
   start();

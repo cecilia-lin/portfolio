@@ -2,13 +2,13 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile, readdir } from 'node:fs/promises';
 import { gzipSync } from 'node:zlib';
-import { Vector3, Box3 } from '../vendor/three/three.module.min.js';
+import { Vector3, Box3, Raycaster } from '../vendor/three/three.module.min.js';
 import { config } from '../mascot/config.mjs';
-import { poseAt, blinkAt, createCursorAttention, eyeTarget, damp } from '../mascot/animation.mjs';
+import { poseAt, blinkAt, createCatHover, eyeTarget, damp } from '../mascot/animation.mjs';
 import { createScene } from '../mascot/scene.mjs';
 import { mountMascot } from '../mascot/controller.mjs';
 
-test('petting one cat briefly twitches its ear and then returns it to rest', () => {
+test('hovering one cat briefly twitches its ear and returns it to rest', () => {
   const model = createScene({ textures: false });
   try {
     model.pet(1, 1);
@@ -51,32 +51,46 @@ test('eyes track both viewport directions independently, stay bounded, and damp 
   assert.ok(blinkAt(4) > 0.99);
 });
 
-test('quick cursor movement captures attention briefly before the gaze returns to work', () => {
-  const gaze = createCursorAttention();
-  gaze.move(100, 200, 0);
-  gaze.move(103, 202, 20);
-  assert.equal(gaze.targetX(20), null, 'ordinary movement does not distract');
-  gaze.move(380, 200, 800);
-  assert.equal(gaze.targetX(800), null, 'a stale sample cannot trigger a glance');
-  gaze.move(380, 260, 824);
-  assert.equal(gaze.targetX(824), 380, 'a vertical flick attracts a horizontal glance toward the cursor');
-  gaze.move(383, 260, 850);
-  assert.equal(gaze.targetX(850), 383, 'the gaze stays on the cursor during a glance');
-  assert.equal(gaze.targetX(824 + config.glanceHoldMs), null, 'slow movement does not keep attention');
-  gaze.move(310, 260, 1500);
-  gaze.move(270, 260, 1520);
-  assert.equal(gaze.targetX(1520), 270);
-  gaze.reset();
-  gaze.move(5, 10, 1536);
-  assert.equal(gaze.targetX(1536), null, 'returning after pointer exit starts a fresh sample');
+test('cat hover reacts only on entry and resets after leaving', () => {
+  const entered = [];
+  const hover = createCatHover(index => entered.push(index));
+  hover.move(0);
+  hover.move(0);
+  hover.move(1);
+  hover.move(null);
+  hover.move(1);
+  hover.reset();
+  hover.move(2);
+  assert.deepEqual(entered, [0, 1, 1, 2]);
 });
 
-test('high-frequency pointer samples detect a flick without reacting to small jitter', () => {
-  const gaze = createCursorAttention();
-  for (let t = 0; t <= 64; t += 2) gaze.move(100 + t % 3, 10, t);
-  assert.equal(gaze.targetX(64), null);
-  for (let t = 66; t <= 96; t += 2) gaze.move(100 + (t - 64) * 2, 10, t);
-  assert.equal(gaze.targetX(96), 164);
+test('each cat is reachable by a pointer ray at desktop and mobile aspect ratios', () => {
+  const model = createScene({ textures: false });
+  try {
+    for (const aspect of [0.8, 1.2, 1.8]) {
+      model.resize(aspect);
+      model.update(0);
+      for (const { cat } of model.cats) {
+        const point = new Box3().setFromObject(cat).getCenter(new Vector3()).project(model.camera);
+        const ray = new Raycaster();
+        ray.setFromCamera(point, model.camera);
+        let hit = ray.intersectObjects(model.scene.children, true)[0]?.object;
+        while (hit && hit !== cat) hit = hit.parent;
+        assert.equal(hit, cat, cat.name + ' must be reachable from the camera');
+      }
+    }
+  } finally { model.dispose(); }
+});
+
+test('rotating the scene camera preserves its distance and completes a full turn', () => {
+  const model = createScene({ textures: false });
+  try {
+    const original = model.camera.position.clone();
+    model.rotate(Math.PI);
+    assert.ok(model.camera.position.distanceTo(original) > 1);
+    model.rotate(Math.PI);
+    assert.ok(model.camera.position.distanceTo(original) < 1e-9);
+  } finally { model.dispose(); }
 });
 
 test('modular scene has all named joints, three cats, finite geometry, and a modest mesh budget', t => {
@@ -140,6 +154,7 @@ function target() {
     removeEventListener(type, handler) { if (events.get(type) === handler) events.delete(type); },
     emit(type, event = {}) { events.get(type)?.(event); },
     setAttribute(name, value) { this.attributes.set(name, value); },
+    setPointerCapture() {},
   };
 }
 const settle = () => new Promise(resolve => setImmediate(resolve));
@@ -163,7 +178,7 @@ function harness({ reduced = false, fine = true, fail = false, pending = false }
   const engines = [];
   const factory = () => {
     if (fail) throw Error('No WebGL');
-    const engine = { calls: [], render() {}, resize() {}, setActive(value) { this.active = value; }, pointer(value) { this.calls.push(value); }, dispose() { this.disposed = true; } };
+    const engine = { calls: [], turns: [], render() {}, resize() {}, setActive(value) { this.active = value; }, pointer(value) { this.calls.push(value); }, rotate(delta) { this.turns.push(delta); }, dispose() { this.disposed = true; } };
     engines.push(engine); return engine;
   };
   const dispose = mountMascot(host, () => {
@@ -175,6 +190,25 @@ function harness({ reduced = false, fine = true, fail = false, pending = false }
     get loads() { return loads; }, release() { release(); },
   };
 }
+
+test('dragging and arrow keys rotate the homepage scene without triggering gaze tracking', async () => {
+  const ui = harness();
+  ui.visible(true); await settle();
+  const engine = ui.engines[0];
+  ui.canvas.emit('pointerdown', { pointerType: 'mouse', button: 0, pointerId: 1, clientX: 100 });
+  ui.canvas.emit('pointermove', { pointerId: 1, clientX: 150 });
+  ui.environment.emit('pointermove', { pointerType: 'mouse', clientX: 150 });
+  assert.equal(engine.turns[0], -0.4);
+  assert.equal(engine.calls.at(-1), null);
+  ui.canvas.emit('pointerup', { pointerId: 1 });
+  let prevented = false;
+  ui.canvas.emit('keydown', { key: 'ArrowRight', preventDefault() { prevented = true; } });
+  assert.equal(engine.turns[1], 0.15);
+  assert.equal(prevented, true);
+  ui.environment.emit('pointermove', { pointerType: 'mouse', clientX: 200 });
+  assert.equal(engine.calls.at(-1), 200);
+  ui.dispose();
+});
 
 test('mascot loads lazily, pauses offscreen/hidden, preserves explicit pause, and cleans up', async () => {
   const ui = harness();
@@ -234,6 +268,22 @@ test('failed WebGL and cancelled async initialization leave the fallback visible
   assert.equal(pending.button.hidden, true);
 });
 
+test('loading hides the fallback only while initialization is pending', async () => {
+  const ui = harness({ pending: true });
+  ui.visible(true);
+  assert.equal(ui.classes.has('is-loading'), true);
+  ui.release(); await settle();
+  assert.equal(ui.classes.has('is-loading'), false);
+  assert.equal(ui.classes.has('is-ready'), true);
+  ui.dispose();
+
+  const failure = harness({ fail: true });
+  failure.visible(true); await settle();
+  assert.equal(failure.classes.has('is-loading'), false);
+  assert.equal(failure.classes.has('is-ready'), false);
+  failure.dispose();
+});
+
 test('context loss restores fallback and recovery can initialize again', async () => {
   const ui = harness(); ui.visible(true); await settle();
   let prevented = false;
@@ -247,11 +297,11 @@ test('context loss restores fallback and recovery can initialize again', async (
   ui.dispose();
 });
 
-test('fallback, runtime, and mascot modules together fit the compressed transfer budget', async () => {
-  const assets = ['images/mascot-fallback.png', 'vendor/three/three.module.min.js', 'vendor/three/three.core.min.js'];
+test('fallback, screenshot, runtime, and mascot modules fit the compressed transfer budget', async () => {
+  const assets = ['images/mascot-fallback.png', 'images/screenshot.png', 'vendor/three/three.module.min.js', 'vendor/three/three.core.min.js'];
   const modules = await readdir(new URL('../mascot/', import.meta.url));
   assets.push(...modules.filter(name => name.endsWith('.mjs')).map(name => `mascot/${name}`));
   const sizes = await Promise.all(assets.map(async path => gzipSync(await readFile(new URL(`../${path}`, import.meta.url))).length));
   const bytes = sizes.reduce((sum, value) => sum + value, 0);
-  assert.ok(bytes < 3_000_000, `compressed mascot assets: ${bytes} bytes`);
+  assert.ok(bytes < 4_000_000, `compressed mascot assets: ${bytes} bytes`);
 });

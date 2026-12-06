@@ -67,7 +67,8 @@ export function createWorkspace(parent, kit) {
   laptop.add(lid);
   kit.box(lid, [1.50, 0.94, 0.055], 0.025, aluminum, [0, 0.47, 0]);
   kit.box(lid, [1.40, 0.84, 0.014], 0.006, '#454547', [0, 0.48, -0.031]);
-  kit.box(lid, [1.34, 0.76, 0.008], 0.003, '#424c52', [0, 0.48, -0.04]);
+  const screen = kit.box(lid, [1.34, 0.76, 0.008], 0.003, '#424c52', [0, 0.48, -0.04]);
+  screen.name = 'LaptopScreen';
 
   const lamp = new THREE.Group();
   lamp.name = 'DeskLamp';
@@ -124,5 +125,5 @@ export function createWorkspace(parent, kit) {
   kit.ball(bubble, [0.055, 0.055, 0.05], bubblePaint, [-0.46, -0.63, 0]);
   const dots = [-0.20, 0, 0.20].map(x => kit.ball(bubble, [0.044, 0.044, 0.035], dotPaint, [x, 0, 0.155]));
   bubble.traverse(object => { if (object.isMesh) object.castShadow = false; });
-  return { steam, bubble, bubblePaint, dotPaint, dots, updateKeys };
+  return { steam, bubble, bubblePaint, dotPaint, dots, updateKeys, screen };
 }

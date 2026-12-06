@@ -103,7 +103,18 @@ for (const match of css.matchAll(/url\(\s*['"]?([^'")]+)['"]?\s*\)/g)) {
  await stat(target);
  referenced.add(target);
 }
-// Every shipped illustration must be referenced by a maintained page or stylesheet.
+// Module-relative assets are loaded lazily by the mascot.
+for (const name of await readdir(resolve(root, 'mascot'))) {
+ if (!name.endsWith('.mjs')) continue;
+ const file = resolve(root, 'mascot', name);
+ const source = await readFile(file, 'utf8');
+ for (const match of source.matchAll(/new URL\(\s*['"]([^'"]+)['"]\s*,\s*import\.meta\.url\s*\)/g)) {
+  const target = resolve(dirname(file), match[1]);
+  await stat(target);
+  referenced.add(target);
+ }
+}
+// Every shipped illustration must be referenced by maintained code.
 async function checkImages(directory) {
  for (const entry of await readdir(directory,{withFileTypes:true})) {
   const file=resolve(directory,entry.name);

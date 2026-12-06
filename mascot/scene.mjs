@@ -19,9 +19,16 @@ export function createScene(options) {
   const disposeShadows = addContactShadows(root);
   const camera = new THREE.OrthographicCamera(-4, 4, 3, -3, 0.1, 40);
   camera.zoom = 1.26;
-  camera.position.set(-3.9, 5.15, 8.1);
-  camera.lookAt(0, 1.99, 0.22);
-  camera.updateMatrixWorld();
+  const cameraTarget = new THREE.Vector3(0, 1.99, 0.22);
+  const cameraOffset = new THREE.Vector3(-3.9, 5.15, 8.1).sub(cameraTarget);
+  let cameraAngle = 0;
+  function rotate(delta) {
+    cameraAngle = (cameraAngle + delta) % (2 * Math.PI);
+    camera.position.copy(cameraOffset).applyAxisAngle(THREE.Object3D.DEFAULT_UP, cameraAngle).add(cameraTarget);
+    camera.lookAt(cameraTarget);
+    camera.updateMatrixWorld();
+  }
+  rotate(0);
   const eyeCenter = new THREE.Vector3();
   function resize(aspect) {
     const halfHeight = Math.max(2.8, 4.15 / aspect);
@@ -56,7 +63,7 @@ export function createScene(options) {
   }
   update(0);
   return {
-    scene, camera, character, workspace, cats, update, resize,
+    scene, camera, character, workspace, cats, update, resize, rotate,
     pet(index, time) {
       if (Number.isInteger(index) && index >= 0 && index < cats.length) pettedAt[index] = time;
     },

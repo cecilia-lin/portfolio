@@ -13,8 +13,12 @@
     form { display: flex; align-items: end; flex-wrap: wrap; gap: .7rem }
     label { display: grid; gap: .18rem }
     select, input, button { font: inherit; padding: .35rem .6rem }
-    input { width: 6.5rem }
-    canvas { display: block; background: #ece7e1; width: 100%; height: auto; margin-top: 1rem }
+    input[type="number"] { width: 6.5rem }
+    canvas { display: block; background: #ece7e1; width: 100%; height: auto; margin-top: 1rem; cursor: grab; touch-action: pan-y }
+    canvas:active { cursor: grabbing }
+    .review { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); gap: 1rem; align-items: start }
+    .review img { display: block; max-width: 100%; max-height: 32rem; margin-top: 1rem; object-fit: contain }
+    @media (max-width: 40rem) { .review { grid-template-columns: 1fr } }
     output { display: block; margin: .6rem 0 }
   </style>
 </head>
@@ -31,16 +35,34 @@
       <label>Angle
         <select name="view">
           <option value="three-quarter">Three-quarter</option>
-          <option value="front">Front</option><option value="side">Side</option>
+          <option value="front">Front</option><option value="side">Left side</option>
+          <option value="right">Right side</option><option value="rear">Rear</option>
         </select>
       </label>
+      <label>Zoom
+        <input name="zoom" type="number" min="0.5" max="3" step="0.1" value="1">
+      </label>
+      <label>Rotate (degrees)
+        <input name="rotation" type="number" min="-180" max="180" step="5" value="0">
+      </label>
+      <label>Lighting
+        <select name="lighting"><option value="studio">Studio</option><option value="portfolio">Portfolio</option></select>
+      </label>
+      <label><input name="wireframe" type="checkbox"> Wireframe</label>
       <label>Time (s)
         <input name="time" type="number" value="0" min="0" step="any" required>
       </label>
       <button type="submit">Render pose</button>
       <button type="button" id="play" aria-pressed="false" disabled>Play</button>
     </form>
-    <canvas id="cat-canvas" width="960" height="600" role="img" aria-label="Cat model"></canvas>
+    <label>Reference image (stays on your device)
+      <input id="reference" type="file" accept="image/*">
+    </label>
+    <p>Drag the model to turn it, or use the angle and rotation controls.</p>
+    <div class="review">
+      <canvas id="cat-canvas" width="960" height="600" role="img" aria-label="Cat model"></canvas>
+      <img id="reference-image" alt="Selected cat reference" hidden>
+    </div>
     <output id="status" role="status">Loading the cat models…</output>
     <noscript>Enable JavaScript to inspect the 3D cat models.</noscript>
   </main>

@@ -184,33 +184,12 @@ function buildArm(kit, parent, side, cloth, c) {
     [0.96,0.118,0.113,1], [0.982,0.115,0.110,1], [1,0.096,0.095,1],
   ]);
   sleeve.mesh.name = 'Sleeve' + label;
-  const mitten = kit.geometry('typing-mitten', () => {
-    const geometry = new THREE.SphereGeometry(1, 48, 32);
-    const vertices = geometry.attributes.position;
-    for (let i = 0; i < vertices.count; i++) {
-      const x = vertices.getX(i), y = vertices.getY(i), z = vertices.getZ(i);
-      // Two shallow furrows sculpt three rounded fingers into the palm.
-      const front = THREE.MathUtils.smoothstep(z, 0.25, 0.85);
-      const grooves = Math.exp(-(((x - 0.31) / 0.10) ** 2))
-        + Math.exp(-(((x + 0.31) / 0.10) ** 2));
-      vertices.setXYZ(i, x, y - 0.12 * grooves * front * Math.max(0, y + 0.4),
-        z - 0.08 * grooves * front);
-    }
-    geometry.computeVertexNormals();
-    return geometry;
-  });
-  const palm = kit.mesh(hand, mitten, c.yellow, [0,0.008,0.025]);
-  palm.scale.set(0.153,0.098,0.155);
+  const palm = kit.ball(hand, [0.153,0.098,0.155], c.yellow, [0,0.008,0.025]);
   palm.rotation.z = -sign * 0.055;
   const indexX = -sign * 0.088;
   const index = group(hand, 'Index' + label, indexX, 0, 0.077);
-  // The pad is horizontal at contact. The marker is its lower pole and hits the key surface exactly.
-  kit.ball(index, [0.055,0.050,0.071], c.yellow, [0,0.008,0.039]);
+  // The marker keeps the smooth hand aligned with the animated key.
   const contact = group(index, 'IndexContact' + label, 0,-0.042,0.039);
-  const thumb = kit.ball(hand, [0.055,0.055,0.070],c.yellow,[-sign*0.115,0.013,0.035]);
-  thumb.rotation.y = -sign * 0.43;
-  const fist = kit.ball(hand, [0.135,0.12,0.125], c.yellow, [0,0.012,0.015]);
-  fist.scale.setScalar(0.001);
   const point = new THREE.Vector3();
   const direction = new THREE.Vector3();
   const inverse = new THREE.Quaternion();
@@ -239,10 +218,9 @@ function buildArm(kit, parent, side, cloth, c) {
   }
   function update(stroke, thinking) {
     const w = side === 'right' ? thinking : 0;
-    palm.scale.set(0.153 * (1 - w), 0.098 * (1 - w), 0.155 * (1 - w));
+    palm.scale.set(THREE.MathUtils.lerp(0.153, 0.135, w),
+      THREE.MathUtils.lerp(0.098, 0.12, w), THREE.MathUtils.lerp(0.155, 0.125, w));
     index.scale.setScalar(Math.max(0.001, 1 - w));
-    thumb.scale.set(0.055 * (1 - w), 0.055 * (1 - w), 0.070 * (1 - w));
-    fist.scale.set(0.135 * w, 0.12 * w, 0.125 * w);
     // Matching the keyboard's coordinate frame keeps fingertip and cap together at full travel.
     keySurface(stroke.previousKey,0,prior);
     keySurface(stroke.key,stroke.depression,anchor);
