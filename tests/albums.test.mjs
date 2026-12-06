@@ -32,7 +32,7 @@ function node() {
 function albumUI({ available = true, reduced = false, nativeDialog = true } = {}) {
   const motion = Object.assign(node(), { matches: reduced });
   const timelines = [];
-  const albums = [5, 1].map((length, index) => {
+  const albums = [5, 1, 2].map((length, index) => {
     const source = node();
     source.className = `hobby-album album-${index}`;
     source.id = `album-${index}`;
@@ -51,7 +51,7 @@ function albumUI({ available = true, reduced = false, nativeDialog = true } = {}
     source.querySelectorAll = () => photos;
     return { source, cover, photos, get launcher() { return source.replacement?.children[0]; } };
   });
-  const parts = Object.fromEntries(['scene', 'spread', 'page-left', 'page-right', 'lid', 'dialog-close', 'navigation', 'prev', 'next', 'count'].map(name => [name, node()]));
+  const parts = Object.fromEntries(['scene', 'spread', 'page-left', 'page-right', 'lid', 'dialog-close', 'navigation', 'prev', 'next', 'count', 'edge-prev', 'edge-next'].map(name => [name, node()]));
   const title = node();
   const dialog = node();
   dialog.selectors = Object.fromEntries(Object.entries(parts).map(([name, part]) => [`.album-${name}`, part]));
@@ -107,7 +107,7 @@ test('missing GSAP or dialog support preserves native albums and all photos', ()
   }
 });
 
-test('opening an album uses a dialog and shows two different photos on facing pages', () => {
+test('opening an album shows its title and first photo', () => {
   const ui = albumUI();
   const album = ui.albums[0];
   assert.equal(album.launcher.type, 'button');
@@ -117,12 +117,23 @@ test('opening an album uses a dialog and shows two different photos on facing pa
   assert.equal(ui.dialog.open, true);
   assert.equal(ui.title.textContent, 'Album 0');
   assert.equal(ui.document.body.classList.contains('album-modal-open'), true);
-  assert.equal(ui.left.children[0].source, album.photos[0]);
-  assert.equal(ui.right.children[0].source, album.photos[1]);
-  assert.equal(ui.left.children[0].querySelector('img').loading, 'eager');
+  assert.equal(ui.left.children[0].className, 'album-inscription');
+  assert.equal(ui.right.children[0].source, album.photos[0]);
+  assert.equal(ui.right.children[0].querySelector('img').loading, 'eager');
   assert.equal(ui.parts.count.textContent, 'Spread 1 of 3');
   ui.timelines.at(-1).progress(1);
   assert.equal(ui.parts.lid.hidden, true);
+});
+
+test('an album with two photos has a page to turn', () => {
+  const ui = albumUI({ reduced: true });
+  const album = ui.albums[2];
+  album.launcher.emit('click');
+  assert.equal(ui.parts.count.textContent, 'Spread 1 of 2');
+  assert.equal(ui.right.children[0].source, album.photos[0]);
+  ui.parts['edge-next'].emit('click');
+  assert.equal(ui.parts.count.textContent, 'Spread 2 of 2');
+  assert.equal(ui.right.children[0].source, album.photos[1]);
 });
 
 test('single-photo albums pair a title page with a photo and hide paging controls', () => {
@@ -179,12 +190,12 @@ test('spread turns ignore repeated clicks, update both pages, and enforce bounds
   assert.equal(ui.timelines.length, total);
   ui.timelines.at(-1).progress(1);
   assert.equal(ui.parts.count.textContent, 'Spread 2 of 3');
-  assert.equal(ui.left.children[0].source, album.photos[2]);
-  assert.equal(ui.right.children[0].source, album.photos[3]);
+  assert.equal(ui.left.children[0].source, album.photos[1]);
+  assert.equal(ui.right.children[0].source, album.photos[2]);
   ui.parts.next.emit('click');
   ui.timelines.at(-1).progress(1);
   assert.equal(ui.parts.count.textContent, 'Spread 3 of 3');
-  assert.equal(ui.left.children[0].className, 'album-inscription');
+  assert.equal(ui.left.children[0].source, album.photos[3]);
   assert.equal(ui.right.children[0].source, album.photos[4]);
   assert.equal(ui.parts.next.disabled, true);
   const last = ui.timelines.length;
@@ -205,6 +216,29 @@ test('arrow keys turn spreads and reopening preserves the selected spread', () =
   assert.equal(ui.parts.count.textContent, 'Spread 2 of 3');
   ui.dialog.emit('keydown', { key: 'ArrowLeft', preventDefault() {} });
   assert.equal(ui.parts.count.textContent, 'Spread 1 of 3');
+});
+
+test('scroll and page edges turn spreads without skipping on trackpad momentum', () => {
+  const ui = albumUI({ reduced: true });
+  ui.albums[0].launcher.emit('click');
+  assert.equal(ui.parts['edge-prev'].disabled, true);
+  assert.equal(ui.parts['edge-next'].disabled, false);
+  let prevented = false;
+  const wheel = (deltaY, timeStamp) => ui.parts.spread.emit('wheel', {
+    deltaY, deltaMode: 0, timeStamp, preventDefault() { prevented = true; },
+  });
+  wheel(20, 100);
+  assert.equal(ui.parts.count.textContent, 'Spread 1 of 3');
+  wheel(25, 150);
+  assert.equal(prevented, true);
+  assert.equal(ui.parts.count.textContent, 'Spread 2 of 3');
+  wheel(100, 200);
+  assert.equal(ui.parts.count.textContent, 'Spread 2 of 3');
+  wheel(50, 1100);
+  assert.equal(ui.parts.count.textContent, 'Spread 3 of 3');
+  assert.equal(ui.parts['edge-next'].disabled, true);
+  ui.parts['edge-prev'].emit('click');
+  assert.equal(ui.parts.count.textContent, 'Spread 2 of 3');
 });
 
 test('reduced motion and backgrounding finish pending animations without losing state', () => {

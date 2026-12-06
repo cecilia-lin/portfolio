@@ -62,8 +62,8 @@ assert.equal([...home.matchAll(/data-project=/g)].length,3);
 assert.equal([...index.matchAll(/data-project=/g)].length,6);
 assert.match(about,/Associate Quantitative Analyst/);
 assert.match(about,/Sep 2025 — Sep 2026/);
-assert.equal([...about.matchAll(/<details class="hobby-album(?: |")/g)].length,4,'About has four hobby albums.');
-for (const title of ['Crochet &amp; Knitting','Photography','Journaling','My Cats']) {
+assert.equal([...about.matchAll(/<details class="hobby-album(?: |")/g)].length,3,'About has three hobby albums.');
+for (const title of ['Crochet &amp; Knitting','Photography','My Cats']) {
   assert.ok(about.includes(`<span class="album-title">${title}</span>`),`Missing hobby album: ${title}`);
 }
 assert.match(about,/<dialog id="album-dialog"[^>]+aria-labelledby="album-dialog-title"/,'Album spreads use a labelled dialog.');

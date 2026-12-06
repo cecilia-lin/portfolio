@@ -20,20 +20,27 @@
   const navigation = dialog.querySelector('.album-navigation');
   const previous = dialog.querySelector('.album-prev');
   const next = dialog.querySelector('.album-next');
+  const previousEdge = dialog.querySelector('.album-edge-prev');
+  const nextEdge = dialog.querySelector('.album-edge-next');
   const count = dialog.querySelector('.album-count');
   let active = null;
   let animation = null;
   let flip = null;
   let closing = false;
+  let wheelDistance = 0;
+  let lastWheelTurn = -Infinity;
   const instant = () => motion.matches || document.hidden;
+  const spreadCount = () => 1 + Math.ceil((active.photos.length - 1) / 2);
   const targets = [scene, spread, left, right, lid];
   const clearMotion = () => gsap.set(targets, { clearProps: 'transform,transformOrigin,opacity,visibility' });
   const updateNavigation = () => {
-    const total = Math.ceil(active.photos.length / 2);
+    const total = spreadCount();
     navigation.hidden = total < 2;
     count.textContent = `Spread ${active.index + 1} of ${total}`;
     previous.disabled = Boolean(flip) || active.index === 0;
     next.disabled = Boolean(flip) || active.index === total - 1;
+    previousEdge.disabled = previous.disabled;
+    nextEdge.disabled = next.disabled;
   };
   const makePhoto = original => {
     const photo = original.cloneNode(true);
@@ -42,7 +49,8 @@
   };
   const renderSpread = index => {
     active.index = index;
-    const photos = active.photos.slice(index * 2, index * 2 + 2);
+    const start = index === 0 ? 0 : 1 + (index - 1) * 2;
+    const photos = active.photos.slice(start, start + (index === 0 ? 1 : 2));
     leftContent.replaceChildren();
     rightContent.replaceChildren();
     if (photos.length === 2) {
@@ -101,6 +109,8 @@
     if (dialog.open) return;
     active = album;
     closing = false;
+    wheelDistance = 0;
+    lastWheelTurn = -Infinity;
     title.textContent = album.title;
     dialog.style.setProperty('--album-cover-color', window.getComputedStyle(album.card).getPropertyValue('--cover'));
     lidTitle.textContent = album.title;
@@ -126,7 +136,7 @@
   const turnSpread = direction => {
     if (!active || closing || flip) return;
     const target = active.index + direction;
-    if (target < 0 || target >= Math.ceil(active.photos.length / 2)) return;
+    if (target < 0 || target >= spreadCount()) return;
     animation?.progress(1);
     if (instant()) { renderSpread(target); return; }
     const page = direction > 0 ? right : left;
@@ -173,6 +183,22 @@
   dialog.addEventListener('click', event => { if (event.target === dialog) closeAlbum(); });
   previous.addEventListener('click', () => turnSpread(-1));
   next.addEventListener('click', () => turnSpread(1));
+  previousEdge.addEventListener('click', () => turnSpread(-1));
+  nextEdge.addEventListener('click', () => turnSpread(1));
+  spread.addEventListener('wheel', event => {
+    if (!active || closing || !event.deltaY || spreadCount() < 2) return;
+    const direction = Math.sign(event.deltaY);
+    const target = active.index + direction;
+    if (target < 0 || target >= spreadCount()) { wheelDistance = 0; return; }
+    event.preventDefault();
+    if (flip || event.timeStamp - lastWheelTurn < 850) return;
+    if (Math.sign(wheelDistance) !== direction) wheelDistance = 0;
+    wheelDistance += event.deltaY * (event.deltaMode === 1 ? 16 : event.deltaMode === 2 ? 400 : 1);
+    if (Math.abs(wheelDistance) < 40) return;
+    wheelDistance = 0;
+    lastWheelTurn = event.timeStamp;
+    turnSpread(direction);
+  }, { passive: false });
   dialog.addEventListener('keydown', event => {
     if (event.altKey || event.ctrlKey || event.metaKey || event.target?.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(event.target?.tagName)) return;
     if (event.key === 'ArrowLeft' || event.key === 'ArrowRight') {
