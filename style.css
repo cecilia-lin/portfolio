@@ -182,13 +182,13 @@ nav a:hover { color: var(--accent); }
 .album-edge:disabled, .album-edge[hidden] { display: none; }
 .album-edge::after { content: ''; position: absolute; top: 0; bottom: 0; width: 42px; opacity: 0; background: linear-gradient(90deg, #a18b78, #e2d3c1 38%, #bfa995 85%); box-shadow: -6px 0 12px #4a3a2b45; border-radius: 55% 3px 3px 45% / 12% 2px 2px 18%; transition: opacity 220ms ease, transform 220ms ease; pointer-events: none; }
 .album-edge-next::after { right: 0; transform: rotateY(-70deg); transform-origin: right center; }
-.album-edge-prev::after { left: 0; background: linear-gradient(90deg, #bfa995, #e2d3c1 62%, #a18b78); box-shadow: 6px 0 12px #4a3a2b45; transform: rotateY(70deg); transform-origin: left center; }
+.album-edge-prev::after { left: 0; background: linear-gradient(90deg, #bfa995, #e2d3c1 62%, #a18b78); box-shadow: 6px 0 12px #4a3a2b45; border-radius: 3px 55% 45% 3px / 2% 12% 18% 2%; transform: rotateY(70deg); transform-origin: left center; }
 .album-edge:hover::after, .album-edge:focus-visible::after { opacity: 1; }
 .album-edge-next:hover::after, .album-edge-next:focus-visible::after { transform: translateX(-3px) rotateY(-15deg); }
 .album-edge-prev:hover::after, .album-edge-prev:focus-visible::after { transform: translateX(3px) rotateY(15deg); }
 .album-edge:has(.album-corner:hover)::after { opacity: 0; }
 .album-corner { position: absolute; z-index: 1; width: 76px; height: 76px; filter: drop-shadow(-4px -3px 5px #493b2d38); }
-.album-corner::after { content: ''; position: absolute; inset: 0; opacity: 0; background: linear-gradient(135deg, #9f8c7b 10%, #d8c7b4 48%, #bba38f 90%); clip-path: polygon(0 100%, 100% 0, 100% 100%); clip-path: path('M 0 76 Q 48 70 76 0 L 76 68 Q 76 76 68 76 Z'); transform: scale(.55); transform-origin: bottom right; transition: opacity 180ms ease, transform 220ms ease; }
+.album-corner::after { content: ''; position: absolute; inset: 0; opacity: 0; background: linear-gradient(135deg, #a18b78 20%, #f4e9db 53%, #b6a08c 88%); clip-path: polygon(0 100%, 100% 0, 80% 75%, 64% 70%); clip-path: path('M 0 76 Q 51 68 76 0 Q 74 41 64 53 Q 58 60 48 53 Q 34 69 0 76 Z'); transform: scale(.55); transform-origin: bottom right; transition: opacity 180ms ease, transform 220ms ease; }
 .album-corner:hover::after { opacity: 1; transform: scale(1); }
 .album-edge-next .album-corner { right: 0; }
 .album-edge-prev .album-corner { left: 0; transform: scaleX(-1); }
