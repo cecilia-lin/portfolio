@@ -180,13 +180,18 @@ nav a:hover { color: var(--accent); }
 .album-edge-prev { left: 10px; }
 .album-edge-next { right: 10px; }
 .album-edge:disabled { visibility: hidden; }
-.album-edge::after { content: ''; position: absolute; bottom: 0; width: 42px; height: 42px; background: linear-gradient(135deg, #d4c5b5, #fffdf8 55%, transparent 56%); opacity: 0; transition: opacity 180ms ease, transform 180ms ease; }
-.album-edge-next::after { right: 0; transform: rotateY(-50deg); transform-origin: right bottom; }
-.album-edge-prev::after { left: 0; transform: scaleX(-1) rotateY(-50deg); transform-origin: left bottom; }
+.album-edge::after { content: ''; position: absolute; top: 0; bottom: 0; width: 42px; opacity: 0; background: linear-gradient(90deg, #8a756326, #fffdfa 38%, #ded2c2 85%); box-shadow: -6px 0 12px #4a3a2b24; border-radius: 55% 3px 3px 45% / 12% 2px 2px 18%; transition: opacity 220ms ease, transform 220ms ease; pointer-events: none; }
+.album-edge-next::after { right: 0; transform: rotateY(-70deg); transform-origin: right center; }
+.album-edge-prev::after { left: 0; transform: scaleX(-1) rotateY(-70deg); transform-origin: left center; }
 .album-edge:hover::after, .album-edge:focus-visible::after { opacity: 1; }
 .album-edge-next:hover::after, .album-edge-next:focus-visible::after { transform: rotateY(0); }
 .album-edge-prev:hover::after, .album-edge-prev:focus-visible::after { transform: scaleX(-1) rotateY(0); }
 .album-edge:focus-visible { outline: 2px solid var(--accent); outline-offset: -4px; }
+.album-turn-sheet { position: absolute; z-index: 4; top: 10px; bottom: 10px; left: 50%; right: 10px; transform-origin: left center; transform-style: preserve-3d; pointer-events: none; }
+.album-turn-sheet.album-turn-reverse { left: 10px; right: 50%; transform-origin: right center; }
+.album-turn-front, .album-turn-back { position: absolute; inset: 0; backface-visibility: hidden; box-shadow: 0 5px 20px #4a3a2b33; }
+.album-turn-back { transform: rotateY(180deg); }
+.album-turn-sheet .album-book-page { height: 100%; min-height: 0; }
 .album-book-page { min-width: 0; min-height: 400px; display: flex; flex-direction: column; justify-content: space-between; padding: 35px 32px 16px; color: var(--book-ink); background-color: var(--book-paper); background-image: linear-gradient(#e5ded440 1px, transparent 1px), linear-gradient(90deg, #e5ded440 1px, transparent 1px); background-size: 24px 24px; backface-visibility: hidden; }
 .album-page-left { border-radius: 3px 0 0 3px; transform-origin: right center; }
 .album-page-right { border-radius: 0 3px 3px 0; transform-origin: left center; }

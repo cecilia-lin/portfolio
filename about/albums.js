@@ -12,6 +12,9 @@
   const rightContent = right.querySelector('.album-page-content');
   const leftFolio = left.querySelector('.album-folio');
   const rightFolio = right.querySelector('.album-folio');
+  const sheet = dialog.querySelector('.album-turn-sheet');
+  const sheetFront = sheet.querySelector('.album-turn-front');
+  const sheetBack = sheet.querySelector('.album-turn-back');
   const lid = dialog.querySelector('.album-lid');
   const lidTitle = lid.querySelector('h3');
   const lidImage = lid.querySelector('img');
@@ -31,7 +34,7 @@
   let lastWheelTurn = -Infinity;
   const instant = () => motion.matches || document.hidden;
   const spreadCount = () => 1 + Math.ceil((active.photos.length - 1) / 2);
-  const targets = [scene, spread, left, right, lid];
+  const targets = [scene, spread, left, right, lid, sheet];
   const clearMotion = () => gsap.set(targets, { clearProps: 'transform,transformOrigin,opacity,visibility' });
   const updateNavigation = () => {
     const total = spreadCount();
@@ -47,30 +50,30 @@
     photo.querySelector('img').loading = 'eager';
     return photo;
   };
-  const renderSpread = index => {
-    active.index = index;
+  const makeSpread = index => {
     const start = index === 0 ? 0 : 1 + (index - 1) * 2;
     const photos = active.photos.slice(start, start + (index === 0 ? 1 : 2));
-    leftContent.replaceChildren();
-    rightContent.replaceChildren();
     if (photos.length === 2) {
-      leftContent.append(makePhoto(photos[0]));
-      rightContent.append(makePhoto(photos[1]));
-    } else {
-      const inscription = document.createElement('div');
-      inscription.className = 'album-inscription';
-      const flower = document.createElement('span');
-      flower.className = 'album-inscription-flower';
-      flower.setAttribute('aria-hidden', 'true');
-      flower.textContent = '✿';
-      const heading = document.createElement('h3');
-      heading.textContent = active.title;
-      const note = document.createElement('p');
-      note.textContent = active.note;
-      inscription.append(flower, heading, note);
-      leftContent.append(inscription);
-      rightContent.append(makePhoto(photos[0]));
+      return [makePhoto(photos[0]), makePhoto(photos[1])];
     }
+    const inscription = document.createElement('div');
+    inscription.className = 'album-inscription';
+    const flower = document.createElement('span');
+    flower.className = 'album-inscription-flower';
+    flower.setAttribute('aria-hidden', 'true');
+    flower.textContent = '✿';
+    const heading = document.createElement('h3');
+    heading.textContent = active.title;
+    const note = document.createElement('p');
+    note.textContent = active.note;
+    inscription.append(flower, heading, note);
+    return [inscription, makePhoto(photos[0])];
+  };
+  const renderSpread = index => {
+    active.index = index;
+    const [leftPage, rightPage] = makeSpread(index);
+    leftContent.replaceChildren(leftPage);
+    rightContent.replaceChildren(rightPage);
     leftFolio.textContent = String(index * 2 + 1).padStart(2, '0');
     rightFolio.textContent = String(index * 2 + 2).padStart(2, '0');
     updateNavigation();
@@ -82,6 +85,9 @@
     animation = flip = null;
     closing = false;
     clearMotion();
+    sheet.hidden = true;
+    sheetFront.replaceChildren();
+    sheetBack.replaceChildren();
     lid.hidden = true;
     document.body.classList.remove('album-modal-open');
     const launcher = active?.launcher;
@@ -139,16 +145,28 @@
     if (target < 0 || target >= spreadCount()) return;
     animation?.progress(1);
     if (instant()) { renderSpread(target); return; }
-    const page = direction > 0 ? right : left;
+    const front = (direction > 0 ? right : left).cloneNode(true);
+    const back = (direction > 0 ? left : right).cloneNode(true);
+    const targetContent = makeSpread(target);
+    back.querySelector('.album-page-content').replaceChildren(targetContent[direction > 0 ? 0 : 1]);
+    back.querySelector('.album-folio').textContent = String(target * 2 + (direction > 0 ? 1 : 2)).padStart(2, '0');
+    sheetFront.replaceChildren(front);
+    sheetBack.replaceChildren(back);
+    sheet.classList.remove('album-turn-reverse');
+    if (direction < 0) sheet.classList.add('album-turn-reverse');
+    sheet.hidden = false;
+    gsap.set(sheet, { rotationY: 0 });
     flip = gsap.timeline({ onComplete: () => {
       if (active.index !== target) renderSpread(target);
       flip = null;
+      sheet.hidden = true;
+      sheetFront.replaceChildren();
+      sheetBack.replaceChildren();
       clearMotion();
       updateNavigation();
     } })
-      .to(page, { rotationY: -80 * direction, opacity: 0, duration: 0.26, ease: 'power2.in' }, 0)
-      .call(() => renderSpread(target), [], 0.26)
-      .fromTo(page, { rotationY: 70 * direction, opacity: 0 }, { rotationY: 0, opacity: 1, duration: 0.4, ease: 'power2.out', immediateRender: false }, 0.26);
+      .to(sheet, { rotationY: -180 * direction, duration: 0.9, ease: 'power2.inOut' }, 0)
+      .call(() => renderSpread(target), [], 0.45);
     updateNavigation();
   };
 
