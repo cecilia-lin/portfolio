@@ -147,6 +147,8 @@ test('single-photo albums pair a title page with a photo and hide paging control
   assert.equal(ui.parts.navigation.hidden, true);
   assert.equal(ui.parts['edge-prev'].disabled, true);
   assert.equal(ui.parts['edge-next'].disabled, true);
+  assert.equal(ui.parts['edge-prev'].hidden, true);
+  assert.equal(ui.parts['edge-next'].hidden, true);
   assert.equal(ui.timelines.length, 0);
 });
 
@@ -235,7 +237,9 @@ test('scroll and page edges turn spreads without skipping on trackpad momentum',
   const ui = albumUI({ reduced: true });
   ui.albums[0].launcher.emit('click');
   assert.equal(ui.parts['edge-prev'].disabled, true);
+  assert.equal(ui.parts['edge-prev'].hidden, true);
   assert.equal(ui.parts['edge-next'].disabled, false);
+  assert.equal(ui.parts['edge-next'].hidden, false);
   let prevented = false;
   const wheel = (deltaY, timeStamp) => ui.parts.spread.emit('wheel', {
     deltaY, deltaMode: 0, timeStamp, preventDefault() { prevented = true; },
@@ -252,6 +256,8 @@ test('scroll and page edges turn spreads without skipping on trackpad momentum',
   wheel(50, 1100);
   assert.equal(ui.parts.count.textContent, 'Spread 3 of 3');
   assert.equal(ui.parts['edge-next'].disabled, true);
+  assert.equal(ui.parts['edge-next'].hidden, true);
+  assert.equal(ui.parts['edge-prev'].hidden, false);
   ui.parts['edge-prev'].emit('click');
   assert.equal(ui.parts.count.textContent, 'Spread 2 of 3');
 });

@@ -179,7 +179,7 @@ nav a:hover { color: var(--accent); }
 .album-edge { position: absolute; z-index: 3; top: 10px; bottom: 10px; width: 48px; overflow: visible; border: 0; padding: 0; background: transparent; cursor: pointer; perspective: 700px; }
 .album-edge-prev { left: 10px; }
 .album-edge-next { right: 10px; }
-.album-edge:disabled { visibility: hidden; }
+.album-edge:disabled, .album-edge[hidden] { display: none; }
 .album-edge::after { content: ''; position: absolute; top: 0; bottom: 0; width: 42px; opacity: 0; background: linear-gradient(90deg, #a18b78, #e2d3c1 38%, #bfa995 85%); box-shadow: -6px 0 12px #4a3a2b45; border-radius: 55% 3px 3px 45% / 12% 2px 2px 18%; transition: opacity 220ms ease, transform 220ms ease; pointer-events: none; }
 .album-edge-next::after { right: 0; transform: rotateY(-70deg); transform-origin: right center; }
 .album-edge-prev::after { left: 0; background: linear-gradient(90deg, #bfa995, #e2d3c1 62%, #a18b78); box-shadow: 6px 0 12px #4a3a2b45; transform: rotateY(70deg); transform-origin: left center; }

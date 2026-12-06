@@ -42,8 +42,8 @@
     count.textContent = `Spread ${active.index + 1} of ${total}`;
     previous.disabled = Boolean(flip) || active.index === 0;
     next.disabled = Boolean(flip) || active.index === total - 1;
-    previousEdge.disabled = previous.disabled;
-    nextEdge.disabled = next.disabled;
+    previousEdge.hidden = previousEdge.disabled = previous.disabled;
+    nextEdge.hidden = nextEdge.disabled = next.disabled;
   };
   const makePhoto = original => {
     const photo = original.cloneNode(true);
