@@ -176,7 +176,8 @@ nav a:hover { color: var(--accent); }
 .album-scene { position: relative; perspective: 1800px; }
 .album-spread { position: relative; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); padding: 10px; border: 1px solid #cdbfac; border-radius: 8px 12px 12px 8px; background: var(--album-cover-color, var(--clay)); box-shadow: 0 20px 48px #35413c26, 0 4px 0 #e5d9ca; }
 .album-spread::after { content: ''; position: absolute; left: calc(50% - 13px); top: 10px; bottom: 10px; z-index: 2; width: 26px; background: linear-gradient(90deg, transparent, #87756520 48%, #fffdf6b3 52%, transparent); pointer-events: none; }
-.album-edge { position: absolute; z-index: 3; top: 10px; bottom: 10px; width: 48px; border: 0; padding: 0; background: transparent; cursor: pointer; perspective: 700px; }
+.album-edge { position: absolute; z-index: 3; top: 10px; bottom: 10px; width: 48px; overflow: visible; border: 0; padding: 0; background: transparent; cursor: pointer; perspective: 700px; }
+.album-edge[aria-disabled="true"] { cursor: default; }
 .album-edge-prev { left: 10px; }
 .album-edge-next { right: 10px; }
 .album-edge:disabled { visibility: hidden; }
@@ -187,9 +188,9 @@ nav a:hover { color: var(--accent); }
 .album-edge-next:hover::after, .album-edge-next:focus-visible::after { transform: translateX(-3px) rotateY(-15deg); }
 .album-edge-prev:hover::after, .album-edge-prev:focus-visible::after { transform: translateX(3px) rotateY(15deg); }
 .album-edge:has(.album-corner:hover)::after { opacity: 0; }
-.album-corner { position: absolute; z-index: 1; width: 76px; height: 76px; opacity: 0; filter: drop-shadow(-4px -3px 5px #493b2d38); transition: opacity 180ms ease; }
-.album-corner:hover { opacity: 1; }
-.album-corner::after { content: ''; position: absolute; inset: 0; background: linear-gradient(135deg, #b5a999 15%, #fffefa 50%, #e0d7cd 90%); clip-path: polygon(0 100%, 100% 0, 100% 100%); clip-path: path('M 0 76 Q 48 70 76 0 L 76 68 Q 76 76 68 76 Z'); }
+.album-corner { position: absolute; z-index: 1; width: 76px; height: 76px; filter: drop-shadow(-4px -3px 5px #493b2d38); }
+.album-corner::after { content: ''; position: absolute; inset: 0; opacity: 0; background: linear-gradient(135deg, #b5a999 15%, #fffefa 50%, #e0d7cd 90%); clip-path: polygon(0 100%, 100% 0, 100% 100%); clip-path: path('M 0 76 Q 48 70 76 0 L 76 68 Q 76 76 68 76 Z'); transform: scale(.55); transform-origin: bottom right; transition: opacity 180ms ease, transform 220ms ease; }
+.album-corner:hover::after { opacity: 1; transform: scale(1); }
 .album-edge-next .album-corner { right: 0; }
 .album-edge-prev .album-corner { left: 0; transform: scaleX(-1); }
 .album-corner-top { top: 0; transform: scaleY(-1); }
