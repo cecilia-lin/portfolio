@@ -42,11 +42,8 @@
     count.textContent = `Spread ${active.index + 1} of ${total}`;
     previous.disabled = Boolean(flip) || active.index === 0;
     next.disabled = Boolean(flip) || active.index === total - 1;
-    for (const [edge, control] of [[previousEdge, previous], [nextEdge, next]]) {
-      edge.disabled = Boolean(flip);
-      edge.setAttribute('aria-disabled', String(control.disabled));
-      edge.tabIndex = control.disabled ? -1 : 0;
-    }
+    previousEdge.disabled = previous.disabled;
+    nextEdge.disabled = next.disabled;
   };
   const makePhoto = original => {
     const photo = original.cloneNode(true);
