@@ -233,6 +233,10 @@ function buildArm(kit, parent, side, cloth, c) {
     wrist.copy(anchor).sub(indexOffset);
     wrist.lerp(point.set(-0.59,2.67,-0.20),w);
     elbowPos.set(shoulder.position.x + 0.11, 2.115 + stroke.lift * 0.18, -0.16 - sign * 0.16);
+    if (side === 'left') {
+      elbowPos.x = THREE.MathUtils.lerp(shoulder.position.x, wrist.x, 0.42);
+      elbowPos.z = THREE.MathUtils.lerp(shoulder.position.z, wrist.z, 0.42);
+    }
     if (w > 0) elbowPos.lerp(point.set(-0.17,config.tabletop+0.13,-0.14),w);
     direction.subVectors(elbowPos,shoulder.position);
     const upperLength = direction.length();

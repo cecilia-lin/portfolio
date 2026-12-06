@@ -4,6 +4,23 @@ import * as THREE from '../vendor/three/three.module.min.js';
 import { createScene } from '../mascot/scene.mjs';
 import { keySurface, keyTrio, keyTravel } from '../mascot/keyboard.mjs';
 
+test('the left elbow stays in line with the shoulder and wrist while typing', () => {
+  const model = createScene({ textures: false });
+  const shoulder = new THREE.Vector3(), elbow = new THREE.Vector3(), hand = new THREE.Vector3();
+  try {
+    for (let time = 0; time < 6; time += 0.1) {
+      model.update(time);
+      const arm = model.character.left;
+      arm.shoulder.getWorldPosition(shoulder);
+      arm.elbow.getWorldPosition(elbow);
+      arm.hand.getWorldPosition(hand);
+      const cross = (elbow.x - shoulder.x) * (hand.z - shoulder.z)
+        - (elbow.z - shoulder.z) * (hand.x - shoulder.x);
+      assert.ok(Math.abs(cross) < 1e-8, 'the arm should not kink sideways');
+    }
+  } finally { model.dispose(); }
+});
+
 test('alternating index pads touch the physical moving keycaps, release and change keys', () => {
   const model = createScene({ textures: false });
   const caps = model.scene.getObjectByName('Keycaps');
